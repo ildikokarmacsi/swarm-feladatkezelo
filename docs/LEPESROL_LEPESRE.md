@@ -4,7 +4,7 @@
 > Minden lépés végén: **„Ha rákérdeznek”** – a valószínű kérdések rövid válaszokkal.
 > Kapcsolódó jegyzet: [gyak/JEGYZET_gyak.md](../../gyak/JEGYZET_gyak.md) – 02 Docker, 03 Compose, 04 Swarm, P projektfeladat.
 
-**Állapot:** 1–9. lépés kész és tesztelve (2026-11-27) · 10. Docker Hub kész: a felület végleges (csak űrlap + lista), a két image a Hubon, a Swarm onnan futtatja (2026-12-10) · 11. tunnel kész, mobilnetről tesztelve (2026-12-10) · 12. GitHub, PDF-dokumentáció és bemutató diák kész (2026-12-10) · hátravan: a bemutató gyakorlása.
+**Állapot:** 1–9. lépés kész és tesztelve (2026-11-27) · 10. Docker Hub kész: a felület végleges (csak űrlap + lista), a két image a Hubon, a Swarm onnan futtatja (2026-12-10) · 11. tunnel kész, mobilnetről tesztelve (2026-12-10) · 12. GitHub, PDF-dokumentáció és bemutató diák kész (2026-12-10) · 13. próbamódosítás 1.0.1-re és vissza gyakorolva (2026-12-10).
 
 > **Melyik fájl mit csinál, és hogyan teljesíts egy módosítási kérést a védésen?** → [FAJLTERKEP_ES_MODOSITAS.md](FAJLTERKEP_ES_MODOSITAS.md)
 >
@@ -502,6 +502,35 @@ Interaktív diavetítés a védésre (19 dia): [Swarm projekt bemutató](https:/
 
 ---
 
+## 13. lépés – Próbamódosítás: verzióváltás 1.0.1-re és vissza ✅ (2026-12-10)
+
+**Miért?** A védésen kérhetnek egy kis módosítást, élesítve. Ez a gyakorlás a teljes utat bejárja: kód → image → registry → `stack.yml` → rolling update, majd a visszaállást.
+
+| # | Lépés | Parancs / művelet | Mi történt |
+|---|---|---|---|
+| 1 | Kód módosítása | `frontend/site/index.html` 11. sor → `<h1>Feladatkezelő 1.0.1</h1>` (VS Code) | Csak a fájl változott, a futó konténerek még a régi image-ből futnak. |
+| 2 | Új image | `docker build -t karmacsi/todo-web:1.0.1 ./frontend` | 1,2 s: `CACHED [2/3] COPY nginx.conf`, csak a `[3/3] COPY site/` réteg épült újra. |
+| 3 | Feltöltés | `docker push karmacsi/todo-web:1.0.1` | Szinte minden réteg `Layer already exists`, csak az új ment fel. Digest `sha256:c83450fe…` = a build `manifest list` digestje. A böngészőben ekkor még **nincs** változás. |
+| 4 | `stack.yml` | 16. sor → `image: karmacsi/todo-web:1.0.1` (az api 48. sora marad `1.0.0`) | Ez még csak a fájl; a Swarm továbbra is az 1.0.0-t futtatja. |
+| 5 | Telepítés | `docker stack deploy -c stack.yml projekt`, majd többször `docker service ps projekt_web` | Rolling update: az új 1.0.1-es task előbb indult (Running 51 s), a régi csak ~4 s-mal később állt le (Shutdown 47 s) → **start-first**; egyszerre 1 replika. A service: `todo-web:1.0.1@sha256:c83450fe…`, `update completed`; az api és a db nem indult újra. Főoldal: `<h1>Feladatkezelő 1.0.1</h1>`. |
+| 6 | Visszaállás | `docker service rollback projekt_web` | `rollback: manually requested rollback` → `converged`; újra `1.0.0@sha256:98cedefd…`, állapot `rollback_completed`, főoldal: „Feladatkezelő”. |
+| 7 | Fájlok vissza | `git restore stack.yml frontend/site/index.html` → `git status`: `working tree clean` | A fájlok újra a GitHubon lévő 1.0.0-s állapotban vannak, a futó rendszerrel egyezően. |
+
+**Elvek (ha rákérdeznek):**
+- **Image ≠ futó rendszer.** A build és a push után élesben semmi nem változik. A Swarm azt futtatja, ami a `stack.yml`-ben áll (kívánt állapot); a változást a fájl átírása + `stack deploy` indítja.
+- **Miért új verziószám?** Így egyértelmű, mi fut, és bármikor vissza lehet állni. A Swarm a digestet is rögzíti.
+- **Leállás nélkül:** `order: start-first` + `parallelism: 1` + healthcheck → mindig fut legalább egy egészséges web-replika. Ha az új nem lesz egészséges: `failure_action: rollback`.
+- **`rollback` vs. `stack.yml`:** a `docker service rollback` gyors vészvisszaállás a service előző beállítására, de csak a futó állapotot írja át. Az igazságforrás a `stack.yml`, ezért azt is vissza kell állítani, különben a következő `stack deploy` újra az 1.0.1-et telepítené.
+- **Böngésző-gyorsítótár:** az nginx `Cache-Control: no-cache`-t küld (10.2), így sima frissítés is elég; a Ctrl+F5 csak biztosíték.
+- Az `1.0.1` tag a Docker Hubon megmaradt; nem zavar, a stack nem használja.
+
+**A védésen:**
+- Használj **új számot (`1.0.2`)**, mert az `1.0.1` a Hubon már foglalt (ugyanazzal a taggel felülírnád a mostani próbát).
+- A 2–3. lépés egyben: `.\scripts\build.ps1 -Only web -Version 1.0.2 -Push`.
+- A végén döntsd el: vagy visszaállsz (6–7. lépés), vagy megtartod az új verziót. Ha megtartod, a `stack.yml`-t és az `index.html`-t commitold, és a dokumentációban is írd át a verziót.
+
+---
+
 ## Parancs-puska
 
 | Cél | Parancs |
@@ -518,6 +547,9 @@ Interaktív diavetítés a védésre (19 dia): [Swarm projekt bemutató](https:/
 | Hálózatok, volume-ok | `docker network ls` / `docker volume ls` |
 | Leállítás | `docker stack rm projekt` (a volume és a secret megmarad) |
 | Változások feltöltése GitHubra | `git add .` → `git commit -m "…"` → `git push` |
+| Verzióváltás (web) | `docker build -t karmacsi/todo-web:<új> ./frontend` → `docker push …` → `stack.yml` átírása → `docker stack deploy -c stack.yml projekt` |
+| Visszaállás az előző service-beállításra | `docker service rollback projekt_web` |
+| Fájlok vissza az utolsó commitra | `git restore <fájl>` |
 
 ## Pontozás → mivel teljesítjük
 
@@ -538,3 +570,4 @@ Interaktív diavetítés a védésre (19 dia): [Swarm projekt bemutató](https:/
 4. Skálázás 3-ra: `.\scripts\test-scale.ps1` → a kérések a 3 API-replika között oszlanak el (pl. 10–10–10).
 5. Egy API-konténer kilövése → `docker service ps` → új task.
 6. DB-konténer újralétrehozása → az adat megmaradt.
+7. Ha módosítást kérnek: verzióváltás új számmal, rolling update, szükség esetén rollback (13. lépés).
