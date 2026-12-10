@@ -1,0 +1,131 @@
+# Feladatkezelő – Docker Swarm stack
+#
+# Telepítés (manager node-on):
+#   docker stack deploy -c stack.yml projekt
+#
+# A stack deploy NEM épít image-et (nincs build:), kész, verziózott image kell,
+# amit előbb a Docker Hubra töltünk fel: scripts/build.ps1 -Push
+# Verzióváltás: build új verzióval -> az image: sor átírása -> stack deploy.
+
+version: "3.8"
+
+services:
+
+  # ---------- Frontend: statikus UI + reverse proxy, EGYEDÜL ez publikált ----------
+  web:
+    image: karmacsi/todo-web:1.0.0
+    ports:
+      - target: 8080        # konténer port
+        published: 8080     # host port (ingress routing mesh)
+        protocol: tcp
+        mode: ingress
+    networks:
+      - frontend
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    deploy:
+      replicas: 2
+      update_config:
+        parallelism: 1
+        delay: 5s
+        order: start-first
+        failure_action: rollback
+      restart_policy:
+        condition: any
+        delay: 5s
+        window: 30s
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 64M
+
+  # ---------- Backend API: állapotmentes, skálázható ----------
+  api:
+    image: karmacsi/todo-api:1.0.0
+    environment:
+      DB_HOST: db                      # név alapú elérés (Swarm DNS)
+      DB_PORT: "5432"
+      DB_NAME: todo
+      DB_USER: todo
+      DB_PASSWORD_FILE: /run/secrets/db_password
+      APP_VERSION: "1.0.0"
+    secrets:
+      - db_password
+    networks:
+      - frontend
+      - backend
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:5000/api/health', timeout=2).status == 200 else 1)"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 30s
+    deploy:
+      replicas: 2
+      update_config:
+        parallelism: 1
+        delay: 5s
+        order: start-first
+        failure_action: rollback
+      rollback_config:
+        parallelism: 1
+      restart_policy:
+        condition: any
+        delay: 5s
+        window: 30s
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+
+  # ---------- Adatbázis: állapottartó, 1 replika, tartós volume ----------
+  db:
+    image: postgres:16.6-alpine
+    environment:
+      POSTGRES_DB: todo
+      POSTGRES_USER: todo
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U todo -d todo"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager     # mindig ugyanazon a node-on → ugyanaz a volume
+      restart_policy:
+        condition: any
+        delay: 5s
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+
+networks:
+  # web <-> api
+  frontend:
+    driver: overlay
+  # api <-> db; internal: nincs kifelé irányuló forgalom, a web nem is látja a DB-t
+  backend:
+    driver: overlay
+    internal: true
+
+volumes:
+  db-data:
+
+secrets:
+  db_password:
+    external: true   # előre létrehozva: scripts/deploy.ps1 (vagy docker secret create)

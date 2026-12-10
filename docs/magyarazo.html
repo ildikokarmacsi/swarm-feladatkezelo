@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swarm projekt térkép</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study aid: calm, exact, friendly
+   IDEA a site plan of the system: zones as concrete planes, one request route as stations
+   PICTURE the interactive system map, top to bottom, with a detail sheet beside it
+   COLOUR white / night ground, concrete planes, ink lines, safety yellow for what is active
+   TYPE Hanken Grotesk 700 + Hanken Grotesk 400
+   LAYOUT laptop: title row, map left + sticky detail sheet right; phone: title, map, step caption, sheet */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#141413,#ecebe6);--muted:light-dark(#5b5b56,#a4a39c);--plane:light-dark(#dcdcd8,#2a2a28);--plane2:light-dark(#efefec,#222220);--rule:light-dark(#cfcfca,#3b3b38);--hi:#ffe600;--hiink:#141413;--bad:light-dark(#c4301a,#ff7d61);--f:"Hanken Grotesk",system-ui,"Segoe UI",sans-serif}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f);overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-inline:max(4vw,16px)}
+.alt{background:var(--plane2)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing:-.01em;margin:0 0 12px;text-wrap:balance}
+h3{font-size:16px;margin:18px 0 4px}
+p{margin:0 0 10px}
+.lead{max-width:70ch;color:var(--muted);font-size:17px}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;margin-top:16px;padding-bottom:4px}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;border:1px solid var(--rule);border-radius:999px;padding:9px 14px;font-size:14px}
+nav.scroll a:hover{background:var(--plane2)}
+button{font:inherit;color:inherit}
+button:focus-visible,a:focus-visible,summary:focus-visible,tr:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.stage{display:grid;gap:24px}
+@media(min-width:900px){.stage{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start}.panel{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}}
+.tours{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;align-items:center}
+.tours span{font-weight:600;margin-right:4px}
+.btn{min-height:44px;padding:8px 14px;border:1.5px solid var(--ink);border-radius:8px;background:var(--bg);cursor:pointer;font-size:15px}
+.btn[aria-pressed=true]{background:var(--hi);color:var(--hiink);border-color:var(--hiink)}
+.btn:disabled{opacity:.4;cursor:default}
+.soft{border-width:1px;border-color:var(--rule)}
+.fig{position:relative;height:564px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
+.token{position:absolute;left:0;top:0;width:18px;height:18px;border-radius:50%;background:var(--hi);border:2.5px solid var(--hiink);transition:transform .45s ease,opacity .2s;pointer-events:none;opacity:0}
+@media(prefers-reduced-motion:reduce){.token{transition:none}}
+.map .nt{font:700 14px var(--f)}
+.map .ns,.map .elab{font:500 12.5px var(--f)}
+.map .bl{font:700 13px var(--f);fill:var(--muted)}
+.map .elab{paint-order:stroke;stroke:var(--plane);stroke-width:4px}
+.map .node{cursor:pointer;outline:none}
+.map .node:focus-visible rect{stroke-width:3.5}
+.map .link{cursor:pointer;text-decoration:underline}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--muted);font-size:13px;margin-top:8px;align-items:center}
+.legend svg{vertical-align:-2px;margin-right:5px}
+.cap{margin-top:12px;border-top:3px solid var(--ink);padding-top:12px}
+.cap p{min-height:3.2em}
+.ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ctl span{font-variant-numeric:tabular-nums;color:var(--muted);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:14px}
+.chips span{color:var(--muted);font-size:14px;margin-right:4px}
+.panel{border-top:3px solid var(--ink);padding-top:12px}
+.tag{font-size:14px;color:var(--muted);margin:0 0 2px}
+.pts{display:inline-block;background:var(--hi);color:var(--hiink);padding:2px 8px;border-radius:4px;font-weight:600;font-size:14px}
+.where{overflow-wrap:anywhere}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.88em;background:var(--plane2);padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}
+.alt code{background:var(--bg)}
+details{border-top:1px solid var(--rule);padding:8px 0}
+summary{cursor:pointer;font-weight:600}
+details p{margin:6px 0 0}
+.like{list-style:none;padding:0;margin:8px 0 0}
+.like li{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:10px;padding:6px 0;border-bottom:1px solid var(--rule)}
+.like b{font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-size:14px;color:var(--muted);font-weight:600}
+tbody tr[data-node]{cursor:pointer}
+tbody tr[data-node]:hover{background:var(--bg)}
+.st{display:inline-block;padding:2px 8px;border-radius:4px;font-size:13px;font-weight:700;white-space:nowrap;border:1.5px solid var(--ink)}
+.st.ok{background:var(--ink);color:var(--bg)}
+.st.todo{background:var(--hi);color:var(--hiink);border-color:var(--hiink)}
+.nw{white-space:nowrap}
+.two{display:grid;gap:28px}
+@media(min-width:900px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+.mock{border-radius:12px;padding:16px;background:#f4f6fa;color:#1c2433;font:14px/1.45 system-ui,"Segoe UI",sans-serif;border:1px solid #e3e7ef}
+.mock .c{background:#fff;border:1px solid #e3e7ef;border-radius:10px;padding:12px;margin-top:12px;position:relative}
+.mock .mh{position:relative;padding-right:30px}
+.mock .t{font-size:22px;font-weight:700;display:block}
+.mock small{display:block;color:#667085;font-size:13px}
+.mock .st3{display:flex;flex-wrap:wrap;gap:4px 24px}
+.mock .row{display:flex;gap:8px}
+.mock .in{flex:1;border:1px solid #e3e7ef;border-radius:6px;padding:8px;color:#98a2b3}
+.mock .mb{background:#1d63ed;color:#fff;border-radius:6px;padding:8px 12px;white-space:nowrap;display:inline-block}
+.mock ul{list-style:none;padding:0;margin:10px 0 0}
+.mock li{border-top:1px solid #e3e7ef;padding:6px 0}
+.mk{position:absolute;top:-11px;right:-9px;width:26px;height:26px;border-radius:50%;background:#ffe600;color:#141413;border:2px solid #141413;font:700 13px/22px var(--f);text-align:center}
+.mk.in2{top:auto;bottom:-11px}
+.keys{list-style:none;padding:0;margin:0}
+.keys li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--rule)}
+.keys .n{width:26px;height:26px;border-radius:50%;background:var(--hi);color:var(--hiink);border:2px solid var(--hiink);font-weight:700;font-size:13px;line-height:22px;text-align:center}
+.req{font-size:13px;font-weight:700;padding:1px 6px;border-radius:4px;border:1.5px solid var(--ink);margin-left:6px;white-space:nowrap}
+.req.must{background:var(--ink);color:var(--bg)}
+.note{border-left:4px solid var(--hi);background:var(--bg);padding:12px 14px;margin-top:16px;border-radius:0 8px 8px 0}
+.pipe{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));list-style:none;padding:0;margin:0}
+.pipe li{background:var(--bg);border:1.5px solid var(--ink);border-radius:10px;padding:12px 14px}
+.pipe b{display:block;font-size:17px}
+.pipe .cmd{display:block;margin-top:6px}
+ol.steps{padding-left:22px;margin:8px 0 0}
+ol.steps li{margin-bottom:8px}
+.cards{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.card{border:1.5px solid var(--ink);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:6px;background:var(--bg)}
+.card h3{margin:0}
+.card .big{font-size:21px;font-weight:700;line-height:1.2}
+.card .btn{margin-top:auto;align-self:start}
+.prog{list-style:none;padding:0;margin:0;columns:2 300px;column-gap:32px}
+.prog li{break-inside:avoid;display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--rule)}
+.box{width:18px;height:18px;border:2px solid var(--ink);border-radius:4px;margin-top:3px}
+.done .box{background:var(--ink)}
+.done .box::after{content:"";display:block;width:5px;height:9px;border:solid var(--bg);border-width:0 2px 2px 0;transform:translate(4.5px,1px) rotate(45deg)}
+.quiz{max-width:80ch}
+.quiz summary{font-size:17px;padding:4px 0}
+footer{color:var(--muted);font-size:14px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:10px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--muted);font-weight:600}.like li{grid-template-columns:7em minmax(0,1fr)}}
+</style>
+</head>
+<body>
+
+<header class="band">
+  <div class="wrap">
+    <h1>Swarm projekt térkép</h1>
+    <p class="lead">A feladatkezelő projekt minden része egy képen. Kattints bármelyik dobozra: mellette megjelenik, mi ez, miért kell a gyakorlathoz, hol találod a gépeden, és mit kérdezhetnek rá. Vagy indíts egy végigvezetést.</p>
+    <nav class="scroll" aria-label="Fejezetek">
+      <a href="#terkep">Térkép</a>
+      <a href="#kovetelmenyek">Mit kér a gyakorlat</a>
+      <a href="#felulet">A felület</a>
+      <a href="#eletut">Forrástól a futásig</a>
+      <a href="#tesztek">A 4 teszt</a>
+      <a href="#allapot">Hol tartunk</a>
+      <a href="#kikerdezo">Kikérdező</a>
+    </nav>
+  </div>
+</header>
+
+<section class="band" id="terkep" style="padding-top:0">
+  <div class="wrap stage" id="stage">
+    <div>
+      <div class="tours" role="group" aria-label="Végigvezetések">
+        <span>Végigvezetés:</span>
+        <button class="btn" data-tour="req" aria-pressed="false">Egy kérés útja</button>
+        <button class="btn" data-tour="heal" aria-pressed="false">Önjavítás</button>
+        <button class="btn" data-tour="scale" aria-pressed="false">Skálázás</button>
+        <button class="btn" data-tour="mod" aria-pressed="false">Módosítás élesítése</button>
+      </div>
+      <div class="fig" id="map">
+        <svg class="map" role="img" aria-label="A rendszer térképe: böngésző, Cloudflare tunnel, ingress, web, api, db és volume egymás alatt; mellettük Docker Hub, Swarm manager és secret."></svg>
+        <div class="token" aria-hidden="true"></div>
+      </div>
+      <div class="legend">
+        <span><svg width="14" height="14"><rect x="1" y="1" width="12" height="12" rx="2" fill="currentColor"/></svg>fut</span>
+        <span><svg width="14" height="14"><rect x="1.5" y="1.5" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="7" cy="7" r="2.2" fill="currentColor"/></svg>új, most indul</span>
+        <span><svg width="14" height="14"><rect x="1.5" y="1.5" width="11" height="11" rx="2" fill="none" stroke="var(--bad)" stroke-width="1.5"/><path d="M4 4l6 6M10 4l-6 6" stroke="var(--bad)" stroke-width="1.5"/></svg>leállt</span>
+        <span><svg width="22" height="14"><rect x="1" y="1" width="20" height="12" rx="2" fill="none" stroke="currentColor" stroke-dasharray="4 3"/></svg>még hátravan</span>
+      </div>
+      <div class="cap" aria-live="polite">
+        <p id="capText">Kattints egy dobozra a térképen, vagy válassz fent egy végigvezetést.</p>
+        <div class="ctl">
+          <button class="btn" id="prev" disabled>Előző</button>
+          <span id="cnt"></span>
+          <button class="btn" id="next" disabled>Következő</button>
+          <button class="btn soft" id="stop" hidden>Kilépés</button>
+        </div>
+      </div>
+      <div class="chips">
+        <span>További fogalmak:</span>
+        <button class="btn soft" data-node="image">Image és konténer</button>
+        <button class="btn soft" data-node="replika">Replika, service, task</button>
+        <button class="btn soft" data-node="overlay">Overlay háló</button>
+        <button class="btn soft" data-node="healthcheck">Healthcheck</button>
+        <button class="btn soft" data-node="stackyml">stack.yml</button>
+      </div>
+    </div>
+
+    <aside class="panel" id="panel" aria-live="polite">
+      <p class="tag">Áttekintés</p>
+      <h2>Mi ez az egész?</h2>
+      <p>A gyakorlati feladat azt kéri, hogy mutasd meg: egy több részből álló webalkalmazást a <b>Docker Swarm</b> úgy futtat, hogy</p>
+      <ol class="steps">
+        <li>a részek <b>név alapján</b> megtalálják egymást,</li>
+        <li>ha valami leáll, <b>magától pótolja</b>,</li>
+        <li>egy paranccsal <b>több példányt</b> indít belőle,</li>
+        <li>az adat <b>megmarad</b> akkor is, ha a konténer újraindul,</li>
+        <li>és bárki <b>eléri az interneten</b>.</li>
+      </ol>
+      <h3>Egy étterem, ha úgy könnyebb</h3>
+      <ul class="like">
+        <li><b>web (nginx)</b><span>a pincér: kihozza az étlapot, beviszi a rendelést</span></li>
+        <li><b>api (Flask)</b><span>a szakács: feldolgozza a rendelést</span></li>
+        <li><b>db (Postgres)</b><span>a kamra: itt van minden adat</span></li>
+        <li><b>volume</b><span>a kamra polcai: megmaradnak, ha a szakács hazamegy</span></li>
+        <li><b>secret</b><span>a széf kódja, csak annak, akinek kell</span></li>
+        <li><b>Swarm manager</b><span>az étteremvezető: ha valaki kidől, beállít mást</span></li>
+        <li><b>image</b><span>a recept; a <b>konténer</b> az, aki éppen dolgozik belőle</span></li>
+        <li><b>ingress :8080</b><span>az egyetlen bejárat</span></li>
+        <li><b>Cloudflare tunnel</b><span>alagút az utcáról a bejáratig</span></li>
+      </ul>
+      <p style="margin-top:12px">Kattints a térképen bármelyik dobozra a részletekért.</p>
+    </aside>
+  </div>
+</section>
+
+<section class="band alt" id="kovetelmenyek">
+  <div class="wrap">
+    <h2>Mit kér a gyakorlat, és mi teljesíti</h2>
+    <p class="lead">A kiírás minden pontja, és hogy a projektben mi felel érte. Egy sorra kattintva a térképen is megmutatja.</p>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>A kiírás kéri</th><th>Mi teljesíti</th><th>Pontszempont</th><th>Állapot</th></tr></thead>
+        <tbody id="reqs"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="felulet">
+  <div class="wrap">
+    <h2>A felület: mi kötelező, mi ráadás</h2>
+    <p class="lead">A kiírás a felülettől csak ennyit kér: <b>legalább egy adat rögzítése és visszaolvasása</b>. Minden más a bemutatót segíti.</p>
+    <div class="two">
+      <div class="mock" aria-label="A feladatkezelő felülete számozott részekkel">
+        <div class="mh"><span class="t">Feladatkezelő</span><small>Docker Swarm demó · frontend (nginx) → API (Flask) → PostgreSQL</small><span class="mk" style="top:0;right:0">1</span></div>
+        <div class="c">
+          <div class="row"><span class="in">Új feladat, pl. „Stack deploy tesztelése”</span><span class="mb">Hozzáadás</span></div><span class="mk">2</span>
+          <ul><li>Felület teszt: űrlap + lista<small>#4 · 2026. 12. 10. 17:00 · létrehozta: 382432846f49</small></li><li>Funkcionalis teszt 2026-12-07 10:52:21<small>#3 · 2026. 12. 07. 10:52 · létrehozta: b3173350bcbe</small></li><li>Perzisztencia teszt 2026-11-27 11:44:48<small>#2 · 2026. 11. 27. 11:44 · létrehozta: 3b482543ea3a</small></li></ul><span class="mk in2">3</span>
+        </div>
+      </div>
+      <div>
+        <ol class="keys">
+          <li><span class="n">1</span><span><b>Cím és alcím</b><span class="req">ráadás</span><br>Csak megmondja, mi ez. Pontot nem ér, de a védésen gyakori módosítási kérés („írd át a címet”).</span></li>
+          <li><span class="n">2</span><span><b>Űrlap</b><span class="req must">kötelező</span><br>Az „adat rögzítése”: <code>POST /api/tasks</code> → az api ment a db-be.</span></li>
+          <li><span class="n">3</span><span><b>Lista</b><span class="req must">kötelező</span><br>A „visszaolvasás”: <code>GET /api/tasks</code>. A „létrehozta” azt mutatja, melyik API-replika mentette a feladatot: ha több feladatot veszel fel, más-más név is megjelenhet.</span></li>
+        </ol>
+        <div class="note"><b>És a terheléselosztás?</b><br>Azt nem a felület mutatja, hanem a <code>scripts/test-scale.ps1</code>: sok kérést küld, és az <code>X-Served-By</code> fejléc alapján megszámolja, melyik API-replika hányat szolgált ki. A kiírás parancsokkal és kimenettel kéri a teszteket, ez így teljesül.</div>
+        <div class="note"><b>„Failed to fetch”?</b><br>Akkor az <code>index.html</code> fájlt közvetlenül nyitottad meg a mappából. Mögötte nincs nginx és nincs <code>/api</code>, ezért a JavaScript nem éri el a backendet. Az alkalmazás a konténerekben fut: mindig a <code>http://localhost:8080</code> címen nyisd meg.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="eletut">
+  <div class="wrap">
+    <h2>Forrástól a futó konténerig</h2>
+    <p class="lead">A mappádban lévő fájlok csak receptek. A futó alkalmazás ezekből készül, öt lépésben. Ha egy fájlt átírsz, csak az első lépés változik: a többit újra végig kell járni.</p>
+    <ol class="pipe">
+      <li><b>1. Forrás</b>A mappád: <code>Dockerfile</code>, <code>app.py</code>, <code>index.html</code>, <code>stack.yml</code>. Sima szövegfájlok.</li>
+      <li><b>2. Image</b>Fagyasztott pillanatkép a fájlokról, verziószámmal.<code class="cmd">docker build -t karmacsi/todo-web:1.0.0 ./frontend</code></li>
+      <li><b>3. Docker Hub</b>Az image felkerül a registrybe, a node-ok innen töltik le.<code class="cmd">docker push karmacsi/todo-web:1.0.0</code></li>
+      <li><b>4. Service</b>A manager megkapja a kívánt állapotot a <code>stack.yml</code>-ből.<code class="cmd">docker stack deploy -c stack.yml projekt</code></li>
+      <li><b>5. Task = konténer</b>A futó példányok. Ezekhez jön a forgalom.<code class="cmd">docker service ps projekt_web</code></li>
+    </ol>
+    <div class="note">
+      <b>Ha a tanár módosítást kér (pl. „írd át a főcímet”):</b>
+      <ol class="steps">
+        <li>Átírod: <code>frontend/site/index.html</code>, 12. sor.</li>
+        <li>Új image új verzióval, fel a Hubra: <code>.\scripts\build.ps1 -Only web -Version 1.0.1 -Push</code></li>
+        <li>A <code>stack.yml</code> 16. sorában: <code>karmacsi/todo-web:1.0.1</code></li>
+        <li>Élesítés: <code>docker stack deploy -c stack.yml projekt</code> (a Swarm egyesével cseréli a web-replikákat, kiesés nélkül).</li>
+        <li>Ellenőrzés: <code>docker service ps projekt_web</code>, majd F5 a böngészőben.</li>
+      </ol>
+      <button class="btn" data-play="mod" style="margin-top:8px">Lejátszás a térképen</button>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="tesztek">
+  <div class="wrap">
+    <h2>A 4 kötelező teszt, és mit bizonyítanak</h2>
+    <p class="lead">Mind lefutott és sikeres volt (2026-11-27). A számok a valódi mérésekből vannak.</p>
+    <div class="cards">
+      <div class="card"><h3>Funkcionális</h3><p class="big">A felvett feladat visszaolvasható</p><p>A teljes lánc működik: böngésző → web → api → db és vissza.</p><code>scripts/test-functional.ps1</code><button class="btn" data-play="req">Lejátszás a térképen</button></div>
+      <div class="card"><h3>Skálázás</h3><p class="big">api 2 → 3, a kérések 10–10–10 arányban oszlottak el</p><p>Csak a kívánt számot írtuk át, a manager magától indította a harmadikat.</p><code>docker service scale projekt_api=3</code><button class="btn" data-play="scale">Lejátszás a térképen</button></div>
+      <div class="card"><h3>Hibatűrés</h3><p class="big">Kilőtt konténer, kb. 12 s múlva újra 3/3</p><p>A leállt task <code>Failed (137)</code> lett, a manager újat indított helyette.</p><code>docker kill &lt;api konténer&gt;</code><button class="btn" data-play="heal">Lejátszás a térképen</button></div>
+      <div class="card"><h3>Perzisztencia</h3><p class="big">Új db-konténer, az adat megmaradt</p><p>A konténer azonosítója <code>273b75a7f8dd</code> → <code>379aabc87f44</code> lett, a volume ugyanaz maradt.</p><code>docker service update --force projekt_db</code><button class="btn" data-node="volume">Mutasd a volume-ot</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="allapot">
+  <div class="wrap">
+    <h2>Hol tartunk</h2>
+    <ul class="prog">
+      <li class="done"><span class="box"></span><span>Környezet: WSL2 + Docker Desktop</span></li>
+      <li class="done"><span class="box"></span><span>Swarm inicializálva (1 manager node)</span></li>
+      <li class="done"><span class="box"></span><span>Alkalmazás: web + api + db, két saját Dockerfile</span></li>
+      <li class="done"><span class="box"></span><span><code>stack.yml</code>: overlay, volume, secret, healthcheck</span></li>
+      <li class="done"><span class="box"></span><span>Telepítés és a 4 teszt sikeres (2026-11-27)</span></li>
+      <li class="done"><span class="box"></span><span>Karcsúsítás: kész-jelölés, törlés, sötét mód kivéve (2026-12-07)</span></li>
+      <li class="done"><span class="box"></span><span>Végleges felület: csak űrlap + lista (2026-12-10)</span></li>
+      <li class="done"><span class="box"></span><span>Bejelentkezés a Docker Hubra (<code>karmacsi</code>)</span></li>
+      <li class="done"><span class="box"></span><span>Image-ek feltöltése a Docker Hubra, a Swarm onnan húzza (2026-12-10)</span></li>
+      <li class="done"><span class="box"></span><span>Cloudflare tunnel és teszt mobilnetről (2026-12-10)</span></li>
+      <li><span class="box"></span><span>GitHub repository</span></li>
+      <li><span class="box"></span><span>Képernyőképek és rövid PDF-dokumentáció</span></li>
+      <li><span class="box"></span><span>Bemutató gyakorlása (próbamódosítás 1.0.1-re)</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="band" id="kikerdezo">
+  <div class="wrap quiz">
+    <h2>Kikérdező</h2>
+    <p class="lead">Előbb gondold végig a választ, utána nyisd ki.</p>
+    <details><summary>Miért kell Linux-kernel, és honnan van Windowson?</summary><p>A konténernek nincs saját kernele, a gazdagépét használja. A Linuxos image-ekhez (nginx, python, postgres) ezért Linux-kernel kell, amit Windowson a WSL2 ad. Erre épül a Docker Desktop.</p></details>
+    <details><summary>Mi a különbség image és konténer között?</summary><p>Az image csak olvasható, rétegekből álló pillanatkép (a recept). A konténer az image futó példánya. Ha a forrást átírod, újra kell buildelni az image-et.</p></details>
+    <details><summary>Mi a különbség a docker compose up és a docker stack deploy között?</summary><p>A compose egy gépen sima konténereket indít, tud buildelni, a <code>deploy:</code> részt figyelmen kívül hagyja. A stack deploy Swarm-service-eket hoz létre replikákkal, önjavítással, rolling update-tel, overlay hálóval és secretekkel, de nem buildel. A kiírás szerint a compose up nem teljesíti a Swarm-követelményt.</p></details>
+    <details><summary>Miért nincs build: a stack.yml-ben?</summary><p>Mert a stack deploy nem épít image-et. Előre megépített, verziózott image kell egy registryből, ahonnan minden node le tudja tölteni.</p></details>
+    <details><summary>Honnan tudja az nginx, hol van az API?</summary><p>A Swarm beépített DNS-e (127.0.0.11) az <code>api</code> nevet a service virtuális IP-jére oldja fel. A VIP a kapcsolatokat szétosztja a replikák között. IP-címet sehol nem írtunk be.</p></details>
+    <details><summary>Mi történik, ha leáll egy API-konténer?</summary><p>A manager észreveszi, hogy a kívánt 2 helyett csak 1 fut, és új taskot indít (desired state reconciliation). Nálunk kb. 12 s alatt állt helyre.</p></details>
+    <details><summary>Miért maradt meg az adat a db-konténer újralétrehozása után?</summary><p>Mert az adatkönyvtár a <code>projekt_db-data</code> volume-on van, nem a konténer írható rétegében. Az új konténer ugyanazt a volume-ot csatolja fel.</p></details>
+    <details><summary>Hol van az adatbázis jelszava?</summary><p>A <code>db_password</code> Docker secretben. A Swarm titkosítva tárolja, és csak az api és a db konténerbe csatolja fájlként: <code>/run/secrets/db_password</code>. A repóban nincs jelszó.</p></details>
+    <details><summary>Miért csak a 8080-as port publikált?</summary><p>A kiírás szerint csak a szükséges webes belépési pont lehet kívülről elérhető. Az API-t az nginx név alapján éri el, a db csak a belső backend hálón van.</p></details>
+    <details><summary>Miért nem skálázod az adatbázist?</summary><p>Mert állapottartó. Két Postgres ugyanazon az adatkönyvtáron adatsérülést okozna; adatbázis-replikációhoz külön megoldás kellene.</p></details>
+    <details><summary>Miért kell új verziószám, ha módosítasz?</summary><p>Ha a tag ugyanaz marad, a service leírása nem változik, így a Swarm nem feltétlenül frissít, és a régi verzióra sem tudnál visszaállni. Új verzióval reprodukálható és visszagörgethető.</p></details>
+    <details><summary>Mit csinál a TryCloudflare, és mi a korlátja?</summary><p>A <code>cloudflared</code> a gépedről kifelé nyit alagutat, és ideiglenes https címet ad, így nem kell portot nyitni a routeren. A konténereket nem futtatja: a gépnek és a tunnelnek a bemutató alatt futnia kell, és a cím újraindításkor változik.</p></details>
+  </div>
+</section>
+
+<footer class="band alt">
+  <div class="wrap">Részletes leírás a gépeden: <code>swarm-feladatkezelo/docs/LEPESROL_LEPESRE.md</code> (lépésenként, elvekkel) és <code>swarm-feladatkezelo/docs/FAJLTERKEP_ES_MODOSITAS.md</code> (melyik fájl mit csinál). Állapot: 2026-12-07.</div>
+</footer>
+
+<script>
+{
+const NODES = {
+  browser: {t: 'Böngésző', tag: 'Kliens · a felhasználó gépén',
+    what: 'Itt nyitod meg az alkalmazást. Az nginx leküldi a HTML, CSS és JavaScript fájlokat, és a JavaScript innen hívja az API-t: feladatot ment és a listát kéri le.',
+    like: 'A vendég: csak az étlapot és a pincért látja, a konyhát nem.',
+    why: '„Az alkalmazásnak valós felhasználói műveletet kell megvalósítania (pl. adatok létrehozása és lekérdezése).” Ez a funkcionális teszt.',
+    pts: 'Működő alkalmazás · 20 pont',
+    where: '<code>frontend/site/index.html</code>, <code>app.js</code>. Mindig a <code>http://localhost:8080</code> címen nyisd meg, ne duplakattal: úgy nincs mögötte nginx és API, ezért „Failed to fetch” hibát kapsz.',
+    qa: [['Hol fut a JavaScript?', 'A böngészőben, a felhasználó gépén. A konténerekben az nginx és az API fut.']]},
+  tunnel: {t: 'Cloudflare tunnel', tag: 'Kész · ingyenes, a gépeden fut, mobilnetről tesztelve',
+    what: 'A <code>cloudflared</code> program a gépedről kifelé nyit titkosított kapcsolatot a Cloudflare felé, és kap egy ideiglenes <code>https://….trycloudflare.com</code> címet. Az oda érkező kéréseket a <code>localhost:8080</code>-ra küldi.',
+    like: 'Alagút az utcáról az étterem bejáratához: nem kell kaput nyitni a kerítésen (a routeren).',
+    why: '„Az alkalmazás legyen külső hálózatról is elérhető egy nyilvános HTTP(S) URL-en, ingyenes megoldással.” Kötelező.',
+    pts: 'Nyilvános internetes elérhetőség · 10 pont',
+    where: '<code>scripts/tunnel.ps1</code> → <code>cloudflared tunnel --url http://localhost:8080</code>',
+    qa: [['A Cloudflare futtatja a konténereket?', 'Nem, csak átjáró. A konténerek a te gépeden futnak, ezért a gépnek és a tunnelnek a bemutató alatt futnia kell.'], ['Miért nem kell portot nyitni a routeren?', 'Mert a kapcsolatot a géped nyitja kifelé, nem kívülről jön be.']]},
+  ingress: {t: 'Ingress routing mesh · 8080', tag: 'A Swarm beépített része',
+    what: 'A <code>stack.yml</code>-ben egyetlen portot publikáltunk: a 8080-at. A Swarm ezt megnyitja, és a beérkező kapcsolatokat szétosztja a futó web-replikák között.',
+    like: 'Az étterem egyetlen bejárata, ahol a vendéget egy szabad pincérhez kísérik.',
+    why: '„Csak a szükséges webes belépési pont legyen publikálva.” Az API (5000) és az adatbázis (5432) kívülről nem érhető el, ezt ellenőriztük is.',
+    pts: 'Hálózat, adattárolás és biztonság · 15 pont',
+    where: '<code>stack.yml</code>, a <code>web</code> service <code>ports: published: 8080</code> része',
+    qa: [['Mi a routing mesh?', 'A publikált port a klaszter minden node-ján él. Bármelyikre érkezik a kérés, a Swarm továbbítja egy futó taskhoz.']]},
+  web: {t: 'web · frontend (nginx)', tag: 'Saját image · állapotmentes · 2 replika',
+    what: 'Az nginx kiszolgálja az oldalt (<code>index.html</code>, <code>style.css</code>, <code>app.js</code>), és reverse proxyként az <code>/api/…</code> kéréseket továbbítja a <code>http://api:5000</code> címre, név alapján, IP nélkül.',
+    like: 'A pincér: kihozza az étlapot, a rendelést pedig beviszi a konyhára.',
+    why: 'Az első a három különböző service közül, és saját Dockerfile-ból épül. Állapotmentes, ezért futhat két példányban.',
+    pts: 'Működő alkalmazás · 20 + Dockerfile, image-ek · 25 pont',
+    where: '<code>frontend/Dockerfile</code>, <code>frontend/nginx.conf</code>, <code>frontend/site/</code> · image: <code>karmacsi/todo-web:1.0.0</code>',
+    qa: [['Miért kell reverse proxy?', 'Így a böngésző csak egy címet lát: csak a web publikált, az API rejtve marad, és nincs CORS-gond.'], ['Honnan tudja az nginx, hol az API?', 'A Swarm belső DNS-e (127.0.0.11) az „api” nevet a service virtuális IP-jére oldja fel.']]},
+  api: {t: 'api · backend (Flask)', tag: 'Saját image · állapotmentes · 2 replika',
+    what: 'A REST API: a <code>GET /api/tasks</code> listáz, a <code>POST /api/tasks</code> ment. Minden válaszba beírja a saját hostname-jét (<code>X-Served-By</code>), így látszik, melyik replika dolgozott. Induláskor újrapróbálkozva vár az adatbázisra.',
+    like: 'A szakács: feldolgozza a rendelést, és a kamrából dolgozik.',
+    why: 'A második service, saját Dockerfile-ból. Ezen mutatjuk a skálázást és az önjavítást, mert állapotmentes: bármelyik példány kiszolgálhat bármilyen kérést.',
+    pts: 'Skálázás, helyreállás és tesztek · 15 pont',
+    where: '<code>backend/app.py</code>, <code>backend/Dockerfile</code> · image: <code>karmacsi/todo-api:1.0.0</code>',
+    qa: [['Miért kell az újrapróbálkozás?', 'Swarmban nincs depends_on, így az API előbb indulhat, mint a DB. Ha 60 s alatt sem éri el, kilép, és a Swarm újraindítja.'], ['Mit jelent, hogy állapotmentes?', 'Nem tárol helyben adatot, minden a DB-ben van. Ezért a replikák felcserélhetők.']]},
+  db: {t: 'db · adatbázis (PostgreSQL)', tag: 'Kész image · állapottartó · 1 replika',
+    what: 'Itt van a feladatok táblája. Csak a belső backend hálón érhető el: se kívülről, se a web felől nem. A jelszavát a secretből olvassa.',
+    like: 'A kamra: ide kerül minden, és csak a szakács fér hozzá.',
+    why: 'A harmadik service. A kiírás tartós volume-ot kér hozzá. Nem skálázzuk, mert két Postgres ugyanazon az adatkönyvtáron adatsérülést okozna.',
+    pts: 'Működő alkalmazás · 20 pont',
+    where: '<code>stack.yml</code>, a <code>db</code> service · <code>postgres:16.6-alpine</code> (rögzített verzió)',
+    qa: [['Miért csak 1 replika?', 'Mert állapottartó. Az adatbázis-replikáció külön technika lenne.'], ['Miért mindig a manageren fut?', '<code>placement: node.role == manager</code>: több node esetén is ott fut, ahol a helyi volume van.']]},
+  volume: {t: 'volume · projekt_db-data', tag: 'Tartós tár · a konténertől független',
+    what: 'A Postgres adatkönyvtára (<code>/var/lib/postgresql/data</code>) erre a volume-ra kerül. Ha a db-konténer megszűnik, az új konténer ugyanezt csatolja fel, így az adat megmarad.',
+    like: 'A kamra polcai: a szakács hazamehet, a polcon minden ott marad.',
+    why: '„Perzisztencia: az adatbázis-konténer újralétrehozása után az adatok megmaradásának ellenőrzése.” Kötelező teszt, és sikeres volt.',
+    pts: 'Hálózat, adattárolás és biztonság · 15 pont',
+    where: '<code>stack.yml</code>: <code>volumes: db-data</code> · Docker Desktop → Volumes fül',
+    qa: [['Miért maradt meg az adat?', 'Mert nem a konténer írható rétegében volt, hanem a volume-ban, aminek az élettartama független a konténertől.']]},
+  secret: {t: 'secret · db_password', tag: 'Titokkezelés',
+    what: 'Véletlenszerű jelszó. A Swarm titkosítva tárolja, és csak az api és a db konténerbe csatolja, fájlként: <code>/run/secrets/db_password</code>. A repóban nincs jelszó.',
+    like: 'A széf kódja: csak a szakács és a raktáros kapja meg, lezárt borítékban.',
+    why: '„Ne töltsön fel jelszavakat… Használjon Docker secrets vagy megfelelő titokkezelést.”',
+    pts: 'Hálózat, adattárolás és biztonság · 15 pont',
+    where: 'A <code>scripts/deploy.ps1</code> hozza létre · <code>stack.yml</code>: <code>secrets: db_password: external: true</code>',
+    qa: [['Miért nem környezeti változó?', 'Az kilátszik (<code>docker inspect</code>, logok), és könnyű véletlenül a repóba tenni.']]},
+  hub: {t: 'Docker Hub', tag: 'Registry · feltöltve, a Swarm innen húzza',
+    what: 'Image-tároló a felhőben. Ide töltjük fel (push) a két saját image-et, és a Swarm innen tölti le őket (pull).',
+    like: 'Receptkönyvtár: minden konyha (node) pontosan ugyanazt a receptet kapja.',
+    why: '„Tegye őket a node-ok számára elérhető registrybe… a stack deploy nem építi meg a Dockerfile-t.”',
+    pts: 'Dockerfile, image-ek, reprodukálható telepítés · 25 pont',
+    where: 'hub.docker.com → Repositories: <code>karmacsi/todo-web:1.0.0</code>, <code>karmacsi/todo-api:1.0.0</code> (Public) · feltöltés: <code>docker push …</code> vagy <code>scripts/build.ps1 -Push</code> · bizonyíték: <code>docker service inspect projekt_api --format "{{.Spec.TaskTemplate.ContainerSpec.Image}}"</code> → <code>…:1.0.0@sha256:883f…</code>',
+    qa: [['Miért kell, ha a gépemen már ott az image?', 'A stack deploy nem buildel, és több node esetén mindegyiknek le kell tudnia tölteni ugyanazt a verziót.']]},
+  manager: {t: 'Swarm manager', tag: 'A karmester · 1 node: docker-desktop',
+    what: 'A <code>stack.yml</code>-ből tudja a kívánt állapotot (web 2, api 2, db 1), és folyamatosan összeveti a valósággal. Ha egy konténer leáll, újat indít. Ha átírod a replikaszámot, hozzáad vagy elvesz.',
+    like: 'Az étteremvezető: ha egy pincér kidől, azonnal beállít helyette egy újat.',
+    why: '„Replikáció, skálázás és automatikus helyreállás tesztelése.” Erre épül a teljes tesztblokk.',
+    pts: 'Skálázás, helyreállás és tesztek · 15 pont',
+    where: '<code>docker swarm init</code> · <code>docker node ls</code> · <code>docker stack deploy -c stack.yml projekt</code>',
+    qa: [['Mi a desired state reconciliation?', 'A manager összeveti a kívánt és a tényleges állapotot, és megszünteti az eltérést.'], ['Mi a Raft?', 'Konszenzus-algoritmus, amellyel a managerek közösen tárolják a klaszter állapotát. Egyikük a Leader.']]},
+  image: {t: 'Image és konténer', tag: 'Alapfogalom',
+    what: 'Az image egy fagyasztott pillanatkép a fájljaidról (a recept). A konténer az image futó példánya. Ha a mappában átírsz egy fájlt, a futó konténer nem változik: újra kell buildelni, feltölteni és telepíteni.',
+    why: '„Legalább egy saját készítésű Dockerfile és saját alkalmazás-image; rögzített image-verziók használata.”',
+    pts: 'Dockerfile, image-ek · 25 pont',
+    where: 'Docker Desktop → Images fül · <code>docker image ls</code>',
+    qa: [['Miért 1.0.0 és nem latest?', 'A latest idővel mást jelenthet. Rögzített verzióval a telepítés reprodukálható és visszagörgethető.']]},
+  replika: {t: 'Replika, service, task', tag: 'Swarm-fogalmak',
+    what: 'A service a kívánt állapot leírása (pl. „api, 2 példány”). Minden példány egy task, és minden task egy konténer. A replikák között a Swarm osztja szét a kéréseket.',
+    why: '„Legalább egy állapotmentes szolgáltatás két vagy több replikával.” Nálunk web: 2, api: 2.',
+    pts: 'Skálázás, helyreállás és tesztek · 15 pont',
+    where: '<code>docker service ls</code> · <code>docker service ps projekt_api</code>',
+    qa: [['Hogyan skálázol?', '<code>docker service scale projekt_api=3</code>, vagy a <code>stack.yml</code>-ben <code>replicas: 3</code>, majd stack deploy.']]},
+  overlay: {t: 'Overlay hálózat', tag: 'frontend + backend (internal)',
+    what: 'Virtuális hálózat, amely több node-ot is átível. Két ilyen hálónk van: a frontend (web ↔ api) és a backend (api ↔ db). Az api mindkettőn rajta van, a web nem látja a db-t, a backend hálónak pedig nincs kifelé irányuló forgalma (internal).',
+    like: 'Belső folyosók: a pincér a konyháig jut el, a kamrába csak a szakács.',
+    why: 'Az overlay hálózat kötelező, és a szétválasztás a biztonsági részhez is hozzájárul.',
+    pts: 'Hálózat, adattárolás és biztonság · 15 pont',
+    where: '<code>stack.yml</code>: <code>networks: frontend, backend</code>',
+    qa: [['Miért két háló?', 'A legkisebb jogosultság elve miatt: minden service csak azt lássa, amire szüksége van.']]},
+  healthcheck: {t: 'Healthcheck és újraindítás', tag: 'Önjavítás',
+    what: 'A konténer 10 másodpercenként ellenőrzi magát (pl. <code>/api/health</code>). Ha háromszor egymás után hibázik, „unhealthy” lesz, és a Swarm lecseréli. A <code>restart_policy: any</code> miatt minden leállás után újraindul.',
+    why: '„Healthcheck és újraindítási szabály alkalmazása.” Kötelező.',
+    pts: 'Skálázás, helyreállás és tesztek · 15 pont',
+    where: '<code>stack.yml</code>: <code>healthcheck</code> és <code>deploy.restart_policy</code> · Dockerfile: <code>HEALTHCHECK</code>',
+    qa: [['Miért any és nem on-failure?', 'Az on-failure a 0-s kóddal kilépő konténert nem indítja újra, és akkor kevesebb replika maradna.']]},
+  stackyml: {t: 'stack.yml', tag: 'A karmester kottája',
+    what: 'Egyetlen YAML fájl: melyik image, hány replika, melyik port, hálózat, volume, secret, healthcheck és frissítési szabály. A <code>docker stack deploy</code> ebből hozza létre a service-eket. Nincs benne <code>build:</code>.',
+    why: '„Swarm-kompatibilis YAML stackfájl, legalább három service, overlay hálózat és tartós volume.” A sima <code>docker compose up</code> nem teljesíti a Swarm-követelményt.',
+    pts: 'Dockerfile, image-ek, reprodukálható telepítés · 25 pont',
+    where: '<code>swarm-feladatkezelo/stack.yml</code>',
+    qa: [['Mi a különbség a compose up és a stack deploy között?', 'A compose egy gépen sima konténereket indít, a <code>deploy:</code> részt figyelmen kívül hagyja. A stack deploy Swarm-service-eket hoz létre replikákkal és önjavítással, de nem buildel.']]}
+};
+
+const REQS = [
+  ['Legalább 3 különböző, együttműködő service', 'web (nginx) + api (Flask) + db (PostgreSQL)', 'Működő alkalmazás · 20', 'ok', 'web'],
+  ['Valós felhasználói művelet: adat rögzítése és visszaolvasása', 'feladat felvétele + a lista a felületen', 'Működő alkalmazás · 20', 'ok', 'browser'],
+  ['Saját Dockerfile és image, rögzített verziók', '<code>backend/Dockerfile</code>, <code>frontend/Dockerfile</code>; <code>:1.0.0</code>, <code>postgres:16.6-alpine</code>', 'Dockerfile, image-ek · 25', 'ok', 'image'],
+  ['Swarm stackfájl, telepítés docker stack deploy-jal', '<code>stack.yml</code> → <code>docker stack deploy -c stack.yml projekt</code>', 'Dockerfile, image-ek · 25', 'ok', 'stackyml'],
+  ['Az image-ek registryben', 'Docker Hub: <code>karmacsi/todo-web</code>, <code>karmacsi/todo-api</code>', 'Dockerfile, image-ek · 25', 'ok', 'hub'],
+  ['Overlay hálózat, név alapú kommunikáció', 'frontend + backend (internal) háló; <code>api</code>, <code>db</code> nevek', 'Hálózat, adattárolás, biztonság · 15', 'ok', 'overlay'],
+  ['Csak a szükséges webes belépési pont publikált', 'csak a 8080; az 5000 és az 5432 kívülről nem érhető el', 'Hálózat, adattárolás, biztonság · 15', 'ok', 'ingress'],
+  ['Tartós volume az adatbázishoz', '<code>projekt_db-data</code>', 'Hálózat, adattárolás, biztonság · 15', 'ok', 'volume'],
+  ['Titokkezelés, jelszó nélküli repo', 'Docker secret: <code>db_password</code>', 'Hálózat, adattárolás, biztonság · 15', 'ok', 'secret'],
+  ['Állapotmentes service 2+ replikával, healthcheck, újraindítási szabály', 'web 2, api 2; healthcheck mindhárom service-en; <code>restart_policy: any</code>', 'Skálázás, helyreállás · 15', 'ok', 'healthcheck'],
+  ['Tesztek: funkcionális, skálázás, hibatűrés, perzisztencia', '4 szkript, mért eredményekkel', 'Skálázás, helyreállás · 15', 'ok', 'manager'],
+  ['Nyilvános URL, másik hálózatról tesztelve', 'Cloudflare Quick Tunnel, teszt mobilnetről', 'Nyilvános elérés · 10', 'ok', 'tunnel'],
+  ['GitHub repo, README, PDF, élő bemutató', 'README és napló kész; GitHub, PDF, gyakorlás hátra', 'Dokumentáció és bemutató · 15', 'part', '']
+];
+const ST = {ok: ['ok', 'kész'], todo: ['todo', 'hátravan'], part: ['', 'részben']};
+
+const TOURS = {
+  req: {name: 'Egy kérés útja', token: true, steps: [
+    {focus: ['browser'], edges: [], text: '1. Beírsz egy feladatot, és megnyomod a „Hozzáadás” gombot. Az <code>app.js</code> egy POST kérést küld a <code>/api/tasks</code> címre, ugyanoda, ahonnan az oldal jött.'},
+    {focus: ['tunnel'], edges: [0], text: '2. Ha a nyilvános címet használod, a kérés a Cloudflare-en és a tunnelen át jut el a gépedre. (Helyben, a <code>localhost:8080</code>-on ez a lépés kimarad.)'},
+    {focus: ['ingress'], edges: [1], text: '3. A 8080-as porton az ingress fogadja a kérést, és az egyik web-replikához irányítja.'},
+    {focus: ['web'], edges: [2], text: '4. Az nginx látja, hogy a cím <code>/api</code>-val kezdődik, ezért továbbküldi a <code>http://api:5000</code> címre. Az „api” nevet a Swarm DNS-e oldja fel.'},
+    {focus: ['api'], edges: [3], text: '5. A Swarm a két API-replika egyikének adja a kérést. Az <code>app.py</code> ellenőrzi a címet, és elmenti.'},
+    {focus: ['db', 'secret'], edges: [4], sel: 'db', text: '6. Az API a backend hálón, a <code>db:5432</code> címen éri el a Postgrest. A jelszót a secretből olvasta.'},
+    {focus: ['volume'], edges: [5], text: '7. Az adat a volume-ra íródik. Ezért éli túl, ha a db-konténer újraindul.'},
+    {focus: ['browser'], edges: [0, 1, 2, 3, 4, 5], text: '8. A válasz ugyanezen az úton jön vissza, <code>X-Served-By</code> fejléccel. A lista újratöltődik, és a feladat mellett ott a „létrehozta: &lt;api-replika&gt;”.'}
+  ]},
+  heal: {name: 'Önjavítás', steps: [
+    {focus: ['manager'], text: '1. A <code>stack.yml</code> szerint 2 api-replikának kell futnia. A manager ezt folyamatosan figyeli.'},
+    {focus: ['api'], reps: {api: ['dead', 'run']}, text: '2. <code>docker kill &lt;api konténer&gt;</code>: összeomlást szimulálunk. A konténer 137-es kóddal áll le (128 + 9, SIGKILL).'},
+    {focus: ['manager'], reps: {api: ['new', 'run']}, text: '3. A manager látja: 2 a kívánt, de csak 1 fut. Új taskot indít helyette. Ez a desired state reconciliation.'},
+    {focus: ['api'], text: '4. Kb. 12 s múlva újra 2/2 egészséges replika fut. A <code>docker service ps</code>-ben a régi task „Failed”, alatta az új „Running”.'}
+  ]},
+  scale: {name: 'Skálázás', steps: [
+    {focus: ['manager'], want: {api: 3}, text: '1. <code>docker service scale projekt_api=3</code>: csak a kívánt számot írjuk át 3-ra. Most 2 fut, 3 a kívánt.'},
+    {focus: ['api'], reps: {api: ['run', 'run', 'new']}, want: {api: 3}, text: '2. A manager elindítja a harmadik replikát. Amint egészséges, bekerül a terheléselosztásba, semmit nem kell átkonfigurálni.'},
+    {focus: ['web', 'api'], edges: [3], sel: 'api', reps: {api: ['run', 'run', 'run']}, want: {api: 3}, text: '3. A teszt 30 kéréséből 10–10–10 jutott a három replikára: ez a terheléselosztás.'}
+  ]},
+  mod: {name: 'Módosítás élesítése', steps: [
+    {focus: [], sel: 'image', text: '1. Átírod a fájlt (pl. <code>index.html</code>). A futó oldal még nem változik: a konténerek a régi image-ből futnak.'},
+    {focus: ['hub'], text: '2. <code>build.ps1 -Only web -Version 1.0.1 -Push</code>: új image, új verziószámmal, fel a Docker Hubra.'},
+    {focus: ['manager'], text: '3. A <code>stack.yml</code>-ben átírod: <code>karmacsi/todo-web:1.0.1</code>, majd <code>docker stack deploy -c stack.yml projekt</code>.'},
+    {focus: ['web'], reps: {web: ['new', 'run']}, text: '4. Rolling update: a Swarm elindít egy új web-replikát, megvárja, amíg egészséges, és csak utána állítja le a régit.'},
+    {focus: ['web'], text: '5. Mindkét replika az 1.0.1-es verziót futtatja, kiesés nélkül. Ha az új verzió hibás lenne, automatikusan visszaállna (rollback).'}
+  ]}
+};
+
+const MAIN = ['browser', 'tunnel', 'ingress', 'web', 'api', 'db', 'volume'];
+const LABEL = {browser: ['Böngésző', 'te · a tanár · mobil'], tunnel: ['Cloudflare tunnel', 'nyilvános https cím'], ingress: ['Ingress :8080', 'az egyetlen bejárat'], web: ['web', 'nginx · saját image'], api: ['api', 'Flask · saját image'], db: ['db', 'PostgreSQL 16'], volume: ['volume', 'projekt_db-data']};
+const Y = {browser: 14, tunnel: 94, ingress: 180, web: 260, api: 340, db: 420, volume: 500};
+const BH = 50, H = 564;
+const TODO = new Set([]);
+const EDGES = [['browser', 'tunnel', 'HTTPS, nyilvános cím', 'HTTPS'], ['tunnel', 'ingress', 'alagút → localhost:8080', '→ :8080'], ['ingress', 'web', 'szétosztja a web-replikák közt', 'szétosztja'], ['web', 'api', '/api → api:5000 · frontend háló', 'frontend háló'], ['api', 'db', 'db:5432 · backend háló (internal)', 'backend háló'], ['db', 'volume', 'csatolja az adatkönyvtárat', 'csatolja']];
+const DEF_REPS = {web: ['run', 'run'], api: ['run', 'run'], db: ['run']};
+const DEF_WANT = {web: 2, api: 2, db: 1};
+
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const state = {sel: null, tour: null, step: 0, focus: [], edges: [], reps: clone(DEF_REPS), want: {...DEF_WANT}};
+const fig = document.getElementById('map');
+const svg = fig.querySelector('svg');
+const token = fig.querySelector('.token');
+const panel = document.getElementById('panel');
+const INTRO = panel.innerHTML;
+const capText = document.getElementById('capText');
+const prevB = document.getElementById('prev');
+const nextB = document.getElementById('next');
+const stopB = document.getElementById('stop');
+const cnt = document.getElementById('cnt');
+const CAP0 = capText.innerHTML;
+let geo = {mX: 22};
+
+const chips = (svc, x, y, w) => {
+  const r = state.reps[svc];
+  let g = '';
+  r.forEach((st, k) => {
+    const cx = x + w - 10 - (r.length - k) * 18, cy = y + 9;
+    if (st === 'run') g += `<rect x="${cx}" y="${cy}" width="13" height="13" rx="2" fill="var(--ink)"/>`;
+    else if (st === 'new') g += `<rect x="${cx + .75}" y="${cy + .75}" width="11.5" height="11.5" rx="2" fill="none" stroke="var(--ink)" stroke-width="1.5"/><circle cx="${cx + 6.5}" cy="${cy + 6.5}" r="2.3" fill="var(--ink)"/>`;
+    else g += `<rect x="${cx + .75}" y="${cy + .75}" width="11.5" height="11.5" rx="2" fill="none" stroke="var(--bad)" stroke-width="1.5"/><path d="M${cx + 3.5} ${cy + 3.5}l6 6M${cx + 9.5} ${cy + 3.5}l-6 6" stroke="var(--bad)" stroke-width="1.5"/>`;
+  });
+  return g;
+};
+
+const box = (id, x, y, w, h, title, sub) => {
+  const hi = state.focus.includes(id) || state.sel === id;
+  const dash = TODO.has(id) ? ' stroke-dasharray="5 4"' : '';
+  let g = `<g class="node" data-id="${id}" tabindex="0" role="button" aria-label="${esc(title)}: részletek">`;
+  g += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${hi ? 'var(--hi)' : 'var(--bg)'}" stroke="${hi ? 'var(--hiink)' : 'var(--ink)'}" stroke-width="${hi ? 2 : 1.25}"${dash}/>`;
+  g += `<text x="${x + 12}" y="${y + 21}" class="nt" fill="${hi ? 'var(--hiink)' : 'var(--ink)'}">${esc(title)}</text>`;
+  if (sub) g += `<text x="${x + 12}" y="${y + 39}" class="ns" fill="${hi ? 'var(--hiink)' : 'var(--muted)'}">${esc(sub)}</text>`;
+  if (state.reps[id]) g += chips(id, x, y, w);
+  return g + '</g>';
+};
+
+const draw = () => {
+  const W = fig.clientWidth;
+  if (!W) return;
+  const pad = 12;
+  const sideW = Math.round(Math.min(230, Math.max(136, W * 0.36)));
+  const gap = Math.max(16, Math.round(W * 0.04));
+  const mX = pad + 10;
+  const mW = Math.round(Math.min(320, W - pad * 2 - 10 - sideW - gap));
+  const sX = W - pad - sideW;
+  const cx = mX + mW / 2;
+  const narrow = sideW < 170;
+  geo = {mX};
+  let o = '';
+  o += `<rect x="0" y="0" width="${W}" height="158" rx="10" fill="var(--plane2)"/>`;
+  o += `<rect x="0" y="166" width="${W}" height="${H - 166}" rx="10" fill="var(--plane)"/>`;
+  o += `<text x="${sX}" y="34" class="bl">Internet</text>`;
+  o += `<text x="${sX}" y="200" class="bl">${narrow ? 'A géped (Swarm)' : 'A géped · Docker Swarm'}</text>`;
+  EDGES.forEach(([a, b, lg, sh], i) => {
+    const y1 = Y[a] + BH, y2 = Y[b], on = state.edges.includes(i);
+    const col = on ? 'var(--ink)' : 'var(--muted)';
+    o += `<line x1="${cx}" y1="${y1}" x2="${cx}" y2="${y2 - 7}" stroke="${col}" stroke-width="${on ? 3 : 1.5}"/>`;
+    o += `<polygon points="${cx - 5},${y2 - 9} ${cx + 5},${y2 - 9} ${cx},${y2 - 1}" fill="${col}"/>`;
+    const avail = sX - 8 - (cx + 10);
+    const lab = lg.length * 6.7 <= avail ? lg : sh;
+    const link = (i === 3 || i === 4) ? ' data-id="overlay"' : '';
+    o += `<text x="${cx + 10}" y="${y1 + 14}" class="elab${link ? ' link' : ''}"${link} fill="${on ? 'var(--ink)' : 'var(--muted)'}">${esc(lab)}</text>`;
+  });
+  const secOn = state.focus.includes('secret') || state.sel === 'secret';
+  o += `<line x1="${mX + mW}" y1="${Y.db + 25}" x2="${sX}" y2="${Y.db + 25}" stroke="${secOn ? 'var(--ink)' : 'var(--muted)'}" stroke-width="${secOn ? 2.5 : 1.5}" stroke-dasharray="5 4"/>`;
+  MAIN.forEach((id) => { o += box(id, mX, Y[id], mW, BH, LABEL[id][0], LABEL[id][1]); });
+  o += box('hub', sX, Y.tunnel, sideW, BH, 'Docker Hub', narrow ? 'image-tár' : 'a web és az api image-e');
+  o += box('secret', sX, Y.db, sideW, BH, 'secret', narrow ? 'db_password' : 'db_password → api, db');
+  // manager: kívánt vs. tényleges állapot
+  const mH = Y.api + BH - Y.web, mHi = state.focus.includes('manager') || state.sel === 'manager';
+  let m = `<g class="node" data-id="manager" tabindex="0" role="button" aria-label="Swarm manager: részletek">`;
+  m += `<rect x="${sX}" y="${Y.web}" width="${sideW}" height="${mH}" rx="8" fill="${mHi ? 'var(--hi)' : 'var(--bg)'}" stroke="${mHi ? 'var(--hiink)' : 'var(--ink)'}" stroke-width="${mHi ? 2 : 1.25}"/>`;
+  m += `<text x="${sX + 12}" y="${Y.web + 22}" class="nt" fill="${mHi ? 'var(--hiink)' : 'var(--ink)'}">Swarm manager</text>`;
+  ['web', 'api', 'db'].forEach((svc, k) => {
+    const fut = state.reps[svc].filter((s) => s !== 'dead').length, want = state.want[svc], ok = fut === want;
+    const yy = Y.web + 50 + k * 22;
+    const c = ok ? (mHi ? 'var(--hiink)' : 'var(--ink)') : 'var(--bad)';
+    m += `<text x="${sX + 12}" y="${yy}" class="ns" fill="${mHi ? 'var(--hiink)' : 'var(--ink)'}">${svc}</text>`;
+    m += `<text x="${sX + sideW - 12}" y="${yy}" class="nt" text-anchor="end" fill="${c}">${fut} / ${want}</text>`;
+  });
+  m += `<text x="${sX + 12}" y="${Y.web + mH - 12}" class="ns" fill="${mHi ? 'var(--hiink)' : 'var(--muted)'}">fut / kívánt</text></g>`;
+  o += m;
+  svg.innerHTML = o;
+  placeToken();
+};
+
+const placeToken = () => {
+  const t = state.tour && TOURS[state.tour];
+  const id = state.focus.find((f) => MAIN.includes(f));
+  if (!t || !t.token || !id) { token.style.opacity = '0'; return; }
+  token.style.opacity = '1';
+  token.style.transform = `translate(${geo.mX - 9}px, ${Y[id] + BH / 2 - 9}px)`;
+};
+
+const renderPanel = (id) => {
+  const n = NODES[id];
+  if (!n) { panel.innerHTML = INTRO; return; }
+  panel.innerHTML = `<p class="tag">${n.tag}</p><h2>${n.t}</h2><p>${n.what}</p>` +
+    (n.like ? `<h3>Hasonlat</h3><p>${n.like}</p>` : '') +
+    `<h3>Miért kell a gyakorlathoz?</h3><p>${n.why}</p>` +
+    (n.pts ? `<p class="pts">${n.pts}</p>` : '') +
+    `<h3>Hol van a gépeden?</h3><p class="where">${n.where}</p>` +
+    `<h3>Ha rákérdeznek</h3>` + n.qa.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('') +
+    `<button class="btn soft" id="back" style="margin-top:14px">Vissza az áttekintéshez</button>`;
+};
+
+const reveal = (el) => el.scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'start'});
+
+const select = (id, from) => {
+  state.sel = id;
+  draw();
+  renderPanel(id);
+  if (from === 'map' && window.innerWidth < 900) reveal(panel);
+  if (from === 'far') reveal(window.innerWidth < 900 && !MAIN.includes(id) ? panel : document.getElementById('terkep'));
+};
+
+const setTourButtons = () => {
+  document.querySelectorAll('[data-tour]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tour === state.tour)));
+  stopB.hidden = !state.tour;
+};
+
+const applyStep = () => {
+  const t = TOURS[state.tour], s = t.steps[state.step];
+  state.focus = s.focus || [];
+  state.edges = s.edges || [];
+  state.reps = Object.assign(clone(DEF_REPS), clone(s.reps || {}));
+  state.want = Object.assign({...DEF_WANT}, s.want || {});
+  state.sel = s.sel || state.focus[0] || null;
+  draw();
+  renderPanel(state.sel);
+  capText.innerHTML = s.text;
+  cnt.textContent = `${t.name} · ${state.step + 1} / ${t.steps.length}`;
+  prevB.disabled = state.step === 0;
+  nextB.disabled = state.step === t.steps.length - 1;
+};
+
+const startTour = (id) => {
+  state.tour = id;
+  state.step = 0;
+  setTourButtons();
+  applyStep();
+};
+
+const stopTour = () => {
+  state.tour = null;
+  state.focus = [];
+  state.edges = [];
+  state.reps = clone(DEF_REPS);
+  state.want = {...DEF_WANT};
+  setTourButtons();
+  capText.innerHTML = CAP0;
+  cnt.textContent = '';
+  prevB.disabled = true;
+  nextB.disabled = true;
+  draw();
+};
+
+svg.addEventListener('click', (e) => {
+  const g = e.target.closest('[data-id]');
+  if (g) select(g.dataset.id, 'map');
+});
+svg.addEventListener('keydown', (e) => {
+  const g = e.target.closest('[data-id]');
+  if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(g.dataset.id, 'map'); }
+});
+document.querySelectorAll('[data-tour]').forEach((b) => b.addEventListener('click', () => {
+  if (state.tour === b.dataset.tour) stopTour(); else startTour(b.dataset.tour);
+}));
+document.querySelectorAll('[data-play]').forEach((b) => b.addEventListener('click', () => {
+  startTour(b.dataset.play);
+  reveal(document.getElementById('terkep'));
+}));
+document.querySelectorAll('[data-node]').forEach((b) => b.addEventListener('click', () => select(b.dataset.node, b.closest('.chips') ? 'map' : 'far')));
+prevB.addEventListener('click', () => { if (state.step > 0) { state.step--; applyStep(); } });
+nextB.addEventListener('click', () => { if (state.tour && state.step < TOURS[state.tour].steps.length - 1) { state.step++; applyStep(); } });
+stopB.addEventListener('click', stopTour);
+document.addEventListener('keydown', (e) => {
+  if (!state.tour || e.target.closest('input,textarea,summary')) return;
+  if (e.key === 'ArrowRight') nextB.click();
+  if (e.key === 'ArrowLeft') prevB.click();
+});
+panel.addEventListener('click', (e) => {
+  if (e.target.id === 'back') { state.sel = null; draw(); renderPanel(null); }
+});
+
+const tbody = document.getElementById('reqs');
+tbody.innerHTML = REQS.map(([req, how, pts, st, node]) => {
+  const [cls, txt] = ST[st];
+  const attrs = node ? ` data-node="${node}" tabindex="0"` : '';
+  return `<tr${attrs}><td data-l="A kiírás kéri"><span>${req}</span></td><td data-l="Mi teljesíti"><span>${how}</span></td><td data-l="Pontszempont"><span>${pts}</span></td><td data-l="Állapot"><span><span class="st ${cls}">${txt}</span></span></td></tr>`;
+}).join('');
+tbody.addEventListener('click', (e) => {
+  const tr = e.target.closest('tr[data-node]');
+  if (tr) select(tr.dataset.node, 'far');
+});
+tbody.addEventListener('keydown', (e) => {
+  const tr = e.target.closest('tr[data-node]');
+  if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(tr.dataset.node, 'far'); }
+});
+
+const ro = new ResizeObserver(draw);
+ro.observe(fig);
+draw();
+}
+</script>
+</body>
+</html>

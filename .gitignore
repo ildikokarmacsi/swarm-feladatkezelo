@@ -1,0 +1,15 @@
+# Titkok – soha ne kerüljenek a repositoryba
+secrets/
+*.secret
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Editor / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

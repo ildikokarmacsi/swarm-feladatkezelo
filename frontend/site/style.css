@@ -1,0 +1,58 @@
+/* Színek egy helyen – pl. a gombszín: --accent */
+:root {
+  --bg: #f4f6fa;
+  --card: #ffffff;
+  --text: #1c2433;
+  --muted: #667085;
+  --accent: #1d63ed;
+  --border: #e3e7ef;
+  --error: #c0362c;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.5 system-ui, "Segoe UI", Roboto, sans-serif;
+}
+
+.container { max-width: 720px; margin: 0 auto; padding: 24px 16px; }
+
+h1 { margin: 0; }
+.subtitle { margin: 4px 0 20px; }
+.subtitle, .meta, .empty { color: var(--muted); }
+.meta { font-size: 0.8rem; }
+.error { color: var(--error); }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+}
+
+form { display: flex; gap: 8px; }
+
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+}
+
+button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.tasks { list-style: none; padding: 0; margin: 12px 0 0; }
+.tasks li { padding: 10px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }

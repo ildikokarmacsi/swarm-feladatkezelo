@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Feladatkezelő – Docker Swarm</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="container">
+    <h1>Feladatkezelő</h1>
+    <p class="subtitle">Docker Swarm demó · frontend (nginx) → API (Flask) → PostgreSQL</p>
+
+    <section class="card">
+      <form id="task-form" autocomplete="off">
+        <input id="task-title" type="text" maxlength="200" placeholder="Új feladat, pl. „Stack deploy tesztelése”" required>
+        <button type="submit">Hozzáadás</button>
+      </form>
+      <p id="error" class="error" hidden></p>
+      <ul id="task-list" class="tasks"></ul>
+      <p id="empty" class="empty" hidden>Még nincs feladat. Vegyél fel egyet!</p>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
