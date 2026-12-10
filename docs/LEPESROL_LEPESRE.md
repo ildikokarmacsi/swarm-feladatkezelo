@@ -4,7 +4,7 @@
 > Minden lépés végén: **„Ha rákérdeznek”** – a valószínű kérdések rövid válaszokkal.
 > Kapcsolódó jegyzet: [gyak/JEGYZET_gyak.md](../../gyak/JEGYZET_gyak.md) – 02 Docker, 03 Compose, 04 Swarm, P projektfeladat.
 
-**Állapot:** 1–9. lépés kész és tesztelve (2026-11-27) · 10. Docker Hub kész: a felület végleges (csak űrlap + lista), a két image a Hubon, a Swarm onnan futtatja (2026-12-10) · 11. tunnel kész, mobilnetről tesztelve (2026-12-10) · 12. GitHub + PDF hátravan.
+**Állapot:** 1–9. lépés kész és tesztelve (2026-11-27) · 10. Docker Hub kész: a felület végleges (csak űrlap + lista), a két image a Hubon, a Swarm onnan futtatja (2026-12-10) · 11. tunnel kész, mobilnetről tesztelve (2026-12-10) · 12. GitHub kész (2026-12-10), PDF hátravan.
 
 > **Melyik fájl mit csinál, és hogyan teljesíts egy módosítási kérést a védésen?** → [FAJLTERKEP_ES_MODOSITAS.md](FAJLTERKEP_ES_MODOSITAS.md)
 >
@@ -445,10 +445,47 @@ cloudflared tunnel --url http://localhost:8080  # = .\scripts\tunnel.ps1
 
 ---
 
-## 12. lépés – GitHub repository és PDF-dokumentáció *(hátravan)*
+## 12. lépés – GitHub repository és PDF-dokumentáció
 
-- GitHub: teljes forráskód, Dockerfile-ok, `stack.yml`, szkriptek, README. **Titok nem kerülhet fel** (a `.gitignore` kizárja a `secrets/` mappát és a `.env`-et).
-- PDF: architektúra, service-ek szerepe, telepítés, teszteredmények képernyőképekkel / parancskimenetekkel.
+### 12.1 GitHub ✅ (2026-12-10)
+Repó: **https://github.com/ildikokarmacsi/swarm-feladatkezelo** (Public, ág: `main`).
+
+**Miért kell?** A beadandó része („Git repository: teljes forráskód, Dockerfile-ok, `stack.yml`, konfigurációs minták”, jegyzet P „Beadandók”), a beadásba a repo linkje kerül. A **Docker Hubon a kész image-ek** vannak (a torta), a **GitHubon a forrás** (a recept): Dockerfile-ok, `stack.yml`, szkriptek, README. A `stack.yml` egyik image-ben sincs benne, enélkül más nem tudná elindítani a rendszert → a repó teszi **reprodukálhatóvá** a telepítést. Bónusz: mentés és verziótörténet.
+
+**Adatvédelem – melyik e-mail cím kerül a commitokba?** A Git minden commitra ráírja a szerző nevét és e-mail címét, és ez a GitHubon **nyilvános**. A gépen globálisan a munkahelyi cím volt beállítva, ezért:
+1. GitHub → Settings → Emails: **Keep my email addresses private** = On (+ **Block command line pushes that expose my email** = On; ez csak a fiókban szereplő címeket védi).
+2. A projektben (csak itt, `--global` nélkül!) a GitHub által adott rejtett cím: `git config user.email "360576393+ildikokarmacsi@users.noreply.github.com"`.
+   A `noreply` cím egyszerre **rejti a postafiókot**, és a GitHub mégis a fiókhoz köti a commitot (profilkép, felhasználónév látszik). A gép többi projektje nem változott.
+
+**A parancsok (egyszer kell):**
+```powershell
+git init                                   # a mappa Git-repó lesz (rejtett .git mappa)
+git config user.email "…noreply…"          # csak erre a projektre
+git status                                 # piros: „Untracked files” – a Git látja, de még nem követi
+git add .                                  # minden kijelölése a pillanatképhez (a .gitignore-ban lévőket kihagyja)
+git status                                 # zöld: „Changes to be committed” – 22 fájl, titok nincs köztük
+git commit -m "Docker Swarm feladatkezelő: web + api + db stack, szkriptek, dokumentáció"   # → 79754c3
+git branch -M main                         # master → main (a GitHub ezt várja)
+git remote add origin https://github.com/ildikokarmacsi/swarm-feladatkezelo.git   # hova töltsön fel
+git push -u origin main                    # feltöltés; -u: legközelebb elég a „git push”
+```
+- A `LF will be replaced by CRLF` figyelmeztetések a sorvégekről szólnak (Linux: LF, Windows: CRLF), nem hibák.
+- Ellenőrizve: a repó publikus, az első commit (`79754c3`) szerzője a noreply cím, és a GitHub az `ildikokarmacsi` fiókhoz kötötte.
+
+**Később minden módosításnál (pl. a védésen):**
+```powershell
+git add .
+git commit -m "rövid leírás, mi változott"
+git push
+```
+
+**Ha rákérdeznek:**
+- *Mi a különbség a Git és a GitHub között?* – A Git a gépen futó verziókezelő (pillanatképek = commitok); a GitHub a felhőbeli tárhely, ahova ezeket feltöltjük (push).
+- *Mi a különbség a GitHub és a Docker Hub között?* – GitHub: forráskód (a recept); Docker Hub: kész image-ek (a torta).
+- *Van titok a repóban?* – Nincs: a DB-jelszó Docker secretben van, a `.gitignore` kizárja a `secrets/` mappát és az `.env`-et, és a commitokban sem a valódi e-mail cím szerepel.
+
+### 12.2 PDF-dokumentáció *(hátravan)*
+- Architektúra, service-ek szerepe, telepítés, teszteredmények képernyőképekkel / parancskimenetekkel.
 
 ---
 
@@ -467,6 +504,7 @@ cloudflared tunnel --url http://localhost:8080  # = .\scripts\tunnel.ps1
 | Secretek | `docker secret ls` / `docker secret create db_password <fájl>` |
 | Hálózatok, volume-ok | `docker network ls` / `docker volume ls` |
 | Leállítás | `docker stack rm projekt` (a volume és a secret megmarad) |
+| Változások feltöltése GitHubra | `git add .` → `git commit -m "…"` → `git push` |
 
 ## Pontozás → mivel teljesítjük
 
