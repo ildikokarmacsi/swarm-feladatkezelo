@@ -4,7 +4,7 @@
 > Minden lépés végén: **„Ha rákérdeznek”** – a valószínű kérdések rövid válaszokkal.
 > Kapcsolódó jegyzet: [gyak/JEGYZET_gyak.md](../../gyak/JEGYZET_gyak.md) – 02 Docker, 03 Compose, 04 Swarm, P projektfeladat.
 
-**Állapot:** 1–9. lépés kész és tesztelve (2026-11-27) · 10. Docker Hub kész: a felület végleges (csak űrlap + lista), a két image a Hubon, a Swarm onnan futtatja (2026-12-10) · 11. tunnel kész, mobilnetről tesztelve (2026-12-10) · 12. GitHub kész (2026-12-10), PDF hátravan.
+**Állapot:** 1–9. lépés kész és tesztelve (2026-11-27) · 10. Docker Hub kész: a felület végleges (csak űrlap + lista), a két image a Hubon, a Swarm onnan futtatja (2026-12-10) · 11. tunnel kész, mobilnetről tesztelve (2026-12-10) · 12. GitHub, PDF-dokumentáció és bemutató diák kész (2026-12-10) · hátravan: a bemutató gyakorlása.
 
 > **Melyik fájl mit csinál, és hogyan teljesíts egy módosítási kérést a védésen?** → [FAJLTERKEP_ES_MODOSITAS.md](FAJLTERKEP_ES_MODOSITAS.md)
 >
@@ -484,8 +484,21 @@ git push
 - *Mi a különbség a GitHub és a Docker Hub között?* – GitHub: forráskód (a recept); Docker Hub: kész image-ek (a torta).
 - *Van titok a repóban?* – Nincs: a DB-jelszó Docker secretben van, a `.gitignore` kizárja a `secrets/` mappát és az `.env`-et, és a commitokban sem a valódi e-mail cím szerepel.
 
-### 12.2 PDF-dokumentáció *(hátravan)*
-- Architektúra, service-ek szerepe, telepítés, teszteredmények képernyőképekkel / parancskimenetekkel.
+### 12.2 PDF-dokumentáció ✅ (2026-12-10)
+Fájlok: [dokumentacio.pdf](dokumentacio.pdf) (6 oldal, ezt kell beadni) és ugyanez HTML-ben: [dokumentacio.html](dokumentacio.html) (képernyőn kényelmesebb; a képek a `docs/img/` mappában).
+
+**Miért kell?** A kiírás „Beadandók” része: „rövid PDF dokumentáció: architektúra, service-ek szerepe, telepítés, teszteredmények, képernyőképek/parancskimenetek” (a „Dokumentáció és bemutató” 15 pont része).
+
+**Tartalom:** 1. összefoglaló + követelmény → megvalósítás táblázat · 2. architektúraábra, service-táblázat, egy kérés útja · 3. hálózat, adattárolás, biztonság (friss ellenőrző kimenetekkel: a `web` nem látja a `db`-t, a `db` nem jut ki az internetre, az 5000/5432 kívülről nem érhető el, a jelszó csak fájlként van a konténerben) · 4. image-ek és telepítés (digest) · 5. a 4+1 teszt a mai valódi kimenetekkel · 6. képernyőképek · 7. ismert korlátozások.
+
+**Hogyan készült?** A PDF a `dokumentacio.html`-ből készült, böngészős „nyomtatással” (headless Edge, `--print-to-pdf`). Ha a HTML-t módosítod (pl. a bemutató napján új tunnel-cím), a PDF-et újra kell generálni: Edge-ben megnyitod a HTML-t → Ctrl+P → „Mentés PDF-ként”, a „Fejlécek és láblécek” kikapcsolva.
+
+### 12.3 Bemutató diák ✅ (2026-12-10)
+Interaktív diavetítés a védésre (19 dia): [Swarm projekt bemutató](https://claude.ai/artifact/3BszA7aDBCH8uMmiwRsLYi) (privát, csak bejelentkezve látszik).
+- **Hogyan használd:** a „Present” gombbal teljes képernyő; nyilakkal vagy kattintással léptetsz. Az architektúra, az „Egy kérés útja” és a hibatűrés dián kattintásra jönnek elő a részek.
+- **Előadói jegyzet:** minden dián ott van, mit érdemes mondani (a szerkesztőben a dia alatt, Present módban az előadói nézetben).
+- **Mentés:** Share › Export alatt letölthető PDF-ként, PowerPointként vagy önálló weboldalként.
+- A diák tartalma a [dokumentacio.html](dokumentacio.html)-ből készült; ha ott valami változik (pl. új tunnel-cím), a diákon is át kell írni.
 
 ---
 

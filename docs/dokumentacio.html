@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feladatkezelő – Docker Swarm projekt · dokumentáció</title>
+<style>
+  :root {
+    --ink: #1b2230;
+    --muted: #5d6675;
+    --rule: #d9dee7;
+    --soft: #f3f5f9;
+    --accent: #1d63ed;
+    --ok: #1a7f37;
+    --code-bg: #f6f7fa;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    font: 15px/1.55 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    background: #fff;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 40px 28px 60px; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0 0 18px; font-size: 16px; }
+  h2 {
+    font-size: 21px; margin: 34px 0 10px; padding-bottom: 6px;
+    border-bottom: 2px solid var(--ink);
+    break-after: avoid; page-break-after: avoid;
+  }
+  h2 .num { color: var(--accent); margin-right: 6px; }
+  h3 { font-size: 16.5px; margin: 22px 0 6px; break-after: avoid; page-break-after: avoid; }
+  p { margin: 0 0 10px; }
+  ul, ol { margin: 0 0 10px; padding-left: 22px; }
+  li { margin: 2px 0; }
+  a { color: var(--accent); text-decoration: none; overflow-wrap: anywhere; }
+  code {
+    font: 0.88em/1.4 Consolas, "Cascadia Mono", ui-monospace, monospace;
+    background: var(--code-bg); border: 1px solid #e6e9ef; border-radius: 4px; padding: 0 4px;
+  }
+  pre {
+    font: 12px/1.45 Consolas, "Cascadia Mono", ui-monospace, monospace;
+    background: var(--code-bg); border: 1px solid var(--rule); border-left: 3px solid var(--accent);
+    border-radius: 6px; padding: 10px 12px; margin: 6px 0 12px;
+    white-space: pre-wrap; overflow-wrap: anywhere;
+    break-inside: avoid; page-break-inside: avoid;
+  }
+  pre code { background: none; border: 0; padding: 0; font: inherit; }
+  pre .c { color: #6b7385; }
+  pre .hl { background: #fff2a8; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 14px; font-size: 13.5px; break-inside: avoid; page-break-inside: avoid; }
+  th, td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--rule); }
+  th { background: var(--soft); font-weight: 600; border-bottom: 1px solid #c9d0dc; }
+  td code { font-size: 0.85em; }
+  .meta { width: 100%; margin: 0 0 8px; font-size: 14px; }
+  .meta th { width: 170px; background: none; border-bottom: 1px solid var(--rule); font-weight: 600; }
+  .note {
+    background: var(--soft); border: 1px solid var(--rule); border-radius: 8px;
+    padding: 10px 14px; margin: 8px 0 14px; font-size: 14px;
+    break-inside: avoid; page-break-inside: avoid;
+  }
+  .result { color: var(--ok); font-weight: 600; }
+  .tick { color: var(--ok); font-weight: 700; }
+  figure { margin: 10px 0 16px; break-inside: avoid; page-break-inside: avoid; }
+  figure img { display: block; max-width: 100%; border: 1px solid var(--rule); border-radius: 6px; }
+  figcaption { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  .shot-app { width: 420px; flex: none; }
+  figure.side { display: flex; gap: 16px; align-items: flex-start; }
+  figure.side figcaption { margin-top: 0; }
+  @media (max-width: 640px) { figure.side { display: block; } .shot-app { width: 100%; } }
+  svg.arch { width: 100%; height: auto; display: block; }
+  svg.arch text { font-family: "Segoe UI", system-ui, sans-serif; }
+  .test { }
+  .pb { break-before: page; page-break-before: always; }
+  footer { margin-top: 36px; padding-top: 10px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 12.5px; }
+
+  @page { size: A4; margin: 15mm 15mm 16mm; }
+  @media print {
+    body { font-size: 10pt; }
+    main { max-width: none; padding: 0; }
+    h1 { font-size: 22pt; }
+    .sub { font-size: 11.5pt; }
+    h2 { font-size: 14.5pt; margin-top: 20px; }
+    h3 { font-size: 11.5pt; margin-top: 14px; }
+    pre { font-size: 8.1pt; padding: 6px 9px; }
+    table { font-size: 9.2pt; }
+    .meta { font-size: 9.6pt; }
+    .note, figcaption { font-size: 9.2pt; }
+    a { color: var(--ink); }
+    .shot-app { width: 66mm; }
+    footer { font-size: 8.5pt; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Feladatkezelő – Docker Swarm projekt</h1>
+<p class="sub">Felhőalapú architektúrák · projektfeladat dokumentáció</p>
+
+<table class="meta">
+  <tr><th>Készítette</th><td>Karmacsi Ildikó</td></tr>
+  <tr><th>Dátum</th><td>2026. december 10.</td></tr>
+  <tr><th>Repository</th><td><a href="https://github.com/ildikokarmacsi/swarm-feladatkezelo">https://github.com/ildikokarmacsi/swarm-feladatkezelo</a></td></tr>
+  <tr><th>Image-ek (Docker Hub)</th><td><code>karmacsi/todo-web:1.0.0</code>, <code>karmacsi/todo-api:1.0.0</code></td></tr>
+  <tr><th>Nyilvános URL</th><td>Cloudflare Quick Tunnel, a tesztkor: <code>https://vice-funny-charleston-performs.trycloudflare.com</code><br><span style="color:var(--muted)">A cím minden tunnel-indításkor új; a bemutatón az aktuális címet adom meg.</span></td></tr>
+  <tr><th>Környezet</th><td>Windows 11, Docker Desktop (WSL2), Docker Engine 29.9.3, Swarm 1 manager node-dal</td></tr>
+  <tr><th>További leírás a repóban</th><td><code>docs/LEPESROL_LEPESRE.md</code> (lépésenként, elvekkel) · <code>docs/FAJLTERKEP_ES_MODOSITAS.md</code> (fájltérkép, módosítás) · <code>docs/magyarazo.html</code> (interaktív áttekintés)</td></tr>
+</table>
+
+<h2><span class="num">1.</span>Összefoglaló</h2>
+<p>Egy egyszerű feladatkezelő webalkalmazás, amely <b>három különböző service</b>-ből áll, és <b>Docker Swarm</b> stackként fut (<code>docker stack deploy</code>). A felhasználó feladatot vehet fel, és visszaolvashatja a feladatlistát; ez a kötelező „adat rögzítése és visszaolvasása” művelet. A felület szándékosan minimális (egy űrlap és egy lista): a projekt hangsúlya az alkalmazás körüli infrastruktúrán van.</p>
+
+<table>
+  <tr><th style="width:38%">Követelmény</th><th>Megvalósítás</th></tr>
+  <tr><td>3 különböző service, saját image-ek</td><td><code>web</code> (nginx, saját image), <code>api</code> (Python/Flask, saját image), <code>db</code> (PostgreSQL)</td></tr>
+  <tr><td>Swarm stack, overlay háló, név alapú elérés</td><td><code>stack.yml</code>; két overlay háló (<code>frontend</code>, <code>backend</code> internal); <code>http://api:5000</code>, <code>db:5432</code></td></tr>
+  <tr><td>Csak a webes belépési pont publikált</td><td>egyedül a <code>web</code> 8080-as portja; az API és a DB kívülről nem érhető el</td></tr>
+  <tr><td>Tartós adattárolás</td><td><code>projekt_db-data</code> volume a PostgreSQL adatkönyvtárán</td></tr>
+  <tr><td>Állapotmentes service ≥ 2 replikával</td><td><code>web</code>: 2, <code>api</code>: 2 replika (3-ra skálázva tesztelve)</td></tr>
+  <tr><td>Healthcheck, újraindítási szabály</td><td>mindhárom service-en healthcheck; <code>restart_policy: any</code>; rolling update automatikus rollbackkel</td></tr>
+  <tr><td>Image-ek registryben, rögzített verziók</td><td>Docker Hub (publikus); rögzített alap-image és csomagverziók; a service-ek digesttel rögzítve</td></tr>
+  <tr><td>Titokkezelés</td><td>Docker secret (<code>db_password</code>); a repóban nincs jelszó</td></tr>
+  <tr><td>Nyilvános URL</td><td>Cloudflare Quick Tunnel, mobilnetről tesztelve</td></tr>
+</table>
+
+<h2><span class="num">2.</span>Architektúra</h2>
+
+<figure>
+<svg class="arch" viewBox="0 0 760 420" role="img" aria-label="Architektúra: böngésző, Cloudflare, cloudflared, Swarm ingress, web, api, db, volume, secret és Docker Hub">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1b2230"/></marker>
+    <marker id="arg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5d6675"/></marker>
+  </defs>
+  <!-- zónák -->
+  <rect x="8" y="8" width="744" height="92" rx="10" fill="#f3f5f9" stroke="#d9dee7"/>
+  <text x="20" y="27" font-size="12" font-weight="700" fill="#5d6675">INTERNET</text>
+  <rect x="8" y="122" width="744" height="290" rx="10" fill="#fff" stroke="#9aa3b2"/>
+  <text x="20" y="141" font-size="11.5" font-weight="700" fill="#5d6675">A GÉP · Windows 11 + Docker Desktop (WSL2)</text>
+  <rect x="22" y="206" width="716" height="196" rx="8" fill="#fbfcfe" stroke="#1b2230" stroke-dasharray="5 4"/>
+  <text x="34" y="224" font-size="12" font-weight="700" fill="#1b2230">Docker Swarm · stack: projekt · 1 manager node</text>
+  <!-- overlay hálók -->
+  <rect x="40" y="236" width="410" height="84" rx="8" fill="#e6efff" stroke="#9fbcf4"/>
+  <text x="192" y="253" font-size="11.5" fill="#1d4fb8" font-weight="600">overlay: frontend</text>
+  <rect x="300" y="242" width="424" height="72" rx="8" fill="#fff1e0" fill-opacity="0.75" stroke="#f0b46a"/>
+  <text x="714" y="259" font-size="11.5" fill="#a35a00" font-weight="600" text-anchor="end">overlay: backend (internal)</text>
+  <!-- internet -->
+  <rect x="24" y="38" width="132" height="48" rx="7" fill="#fff" stroke="#1b2230"/>
+  <text x="90" y="58" font-size="13" font-weight="700" text-anchor="middle">Böngésző / mobil</text>
+  <text x="90" y="75" font-size="11" fill="#5d6675" text-anchor="middle">felhasználó, tanár</text>
+  <rect x="230" y="38" width="150" height="48" rx="7" fill="#fff" stroke="#1b2230"/>
+  <text x="305" y="58" font-size="13" font-weight="700" text-anchor="middle">Cloudflare</text>
+  <text x="305" y="75" font-size="11" fill="#5d6675" text-anchor="middle">…trycloudflare.com</text>
+  <rect x="566" y="38" width="172" height="48" rx="7" fill="#fff" stroke="#1b2230"/>
+  <text x="652" y="58" font-size="13" font-weight="700" text-anchor="middle">Docker Hub</text>
+  <text x="652" y="75" font-size="11" fill="#5d6675" text-anchor="middle">karmacsi/todo-web, todo-api</text>
+  <line x1="156" y1="62" x2="226" y2="62" stroke="#1b2230" stroke-width="1.6" marker-end="url(#ar)"/>
+  <text x="191" y="55" font-size="10.5" text-anchor="middle" fill="#1b2230">HTTPS</text>
+  <!-- tunnel -->
+  <line x1="305" y1="86" x2="305" y2="146" stroke="#1b2230" stroke-width="1.6" marker-end="url(#ar)"/>
+  <text x="313" y="116" font-size="10.5" fill="#1b2230">a gép által kifelé nyitott tunnelen át</text>
+  <rect x="230" y="150" width="150" height="44" rx="7" fill="#fff" stroke="#1b2230"/>
+  <text x="305" y="169" font-size="13" font-weight="700" text-anchor="middle">cloudflared</text>
+  <text x="305" y="185" font-size="11" fill="#5d6675" text-anchor="middle">tunnel-kliens a gépen</text>
+  <rect x="430" y="150" width="150" height="44" rx="7" fill="#fff" stroke="#1b2230"/>
+  <text x="505" y="169" font-size="13" font-weight="700" text-anchor="middle">Swarm ingress</text>
+  <text x="505" y="185" font-size="11" fill="#5d6675" text-anchor="middle">:8080 · routing mesh</text>
+  <line x1="380" y1="172" x2="426" y2="172" stroke="#1b2230" stroke-width="1.6" marker-end="url(#ar)"/>
+  <text x="403" y="165" font-size="10" text-anchor="middle">localhost</text>
+  <!-- service-ek -->
+  <rect x="58" y="262" width="122" height="46" rx="7" fill="#fff" stroke="#1b2230" stroke-width="1.4"/>
+  <text x="119" y="281" font-size="13" font-weight="700" text-anchor="middle">web × 2</text>
+  <text x="119" y="298" font-size="11" fill="#5d6675" text-anchor="middle">nginx 1.27.3</text>
+  <rect x="314" y="262" width="122" height="46" rx="7" fill="#fff" stroke="#1b2230" stroke-width="1.4"/>
+  <text x="375" y="281" font-size="13" font-weight="700" text-anchor="middle">api × 2</text>
+  <text x="375" y="298" font-size="11" fill="#5d6675" text-anchor="middle">Flask + gunicorn</text>
+  <rect x="580" y="262" width="122" height="46" rx="7" fill="#fff" stroke="#1b2230" stroke-width="1.4"/>
+  <text x="641" y="281" font-size="13" font-weight="700" text-anchor="middle">db × 1</text>
+  <text x="641" y="298" font-size="11" fill="#5d6675" text-anchor="middle">PostgreSQL 16.6</text>
+  <!-- nyilak -->
+  <path d="M505,194 L505,230 L119,230 L119,258" fill="none" stroke="#1b2230" stroke-width="1.6" marker-end="url(#ar)"/>
+  <text x="513" y="219" font-size="10" fill="#1b2230">elosztva a web-replikák között</text>
+  <line x1="180" y1="285" x2="310" y2="285" stroke="#1b2230" stroke-width="1.6" marker-end="url(#ar)"/>
+  <text x="245" y="278" font-size="10" text-anchor="middle">/api → http://api:5000</text>
+  <line x1="436" y1="285" x2="576" y2="285" stroke="#1b2230" stroke-width="1.6" marker-end="url(#ar)"/>
+  <text x="506" y="278" font-size="10" text-anchor="middle">db:5432</text>
+  <!-- volume -->
+  <path d="M582,344 a59,8 0 0,0 118,0 v30 a59,8 0 0,1 -118,0 z" fill="#fff" stroke="#1b2230"/>
+  <ellipse cx="641" cy="344" rx="59" ry="8" fill="#fff" stroke="#1b2230"/>
+  <text x="641" y="371" font-size="11.5" font-weight="700" text-anchor="middle">volume: db-data</text>
+  <line x1="641" y1="308" x2="641" y2="335" stroke="#1b2230" stroke-width="1.6"/>
+  <!-- secret -->
+  <rect x="314" y="340" width="122" height="40" rx="7" fill="#fff" stroke="#1b2230" stroke-dasharray="4 3"/>
+  <text x="375" y="358" font-size="12" font-weight="700" text-anchor="middle">secret</text>
+  <text x="375" y="373" font-size="10.5" fill="#5d6675" text-anchor="middle">db_password</text>
+  <line x1="375" y1="340" x2="375" y2="312" stroke="#5d6675" stroke-dasharray="4 3" marker-end="url(#arg)"/>
+  <path d="M436,360 L540,360 L540,322 L590,311" fill="none" stroke="#5d6675" stroke-dasharray="4 3" marker-end="url(#arg)"/>
+  <!-- registry -->
+  <path d="M652,86 L652,112 L722,112 L722,200" fill="none" stroke="#5d6675" stroke-dasharray="5 4" marker-end="url(#arg)"/>
+  <text x="729" y="160" font-size="10" fill="#5d6675" transform="rotate(90 729 160)" text-anchor="middle">image pull</text>
+</svg>
+<figcaption>1. ábra – A rendszer felépítése. Kívülről csak a 8080-as port érhető el (a tunnelen át); a <code>web</code> csak az <code>api</code>-t látja, a <code>db</code> kizárólag a belső (internal) <code>backend</code> hálón van.</figcaption>
+</figure>
+
+<table>
+  <tr><th>Service</th><th>Image</th><th>Replika</th><th>Szerep</th><th>Háló</th><th>Port</th></tr>
+  <tr><td><code>web</code></td><td><code>karmacsi/todo-web:1.0.0</code><br>(alap: <code>nginx:1.27.3-alpine</code>)</td><td>2</td><td>statikus felület + reverse proxy az <code>/api/</code> útvonalra</td><td>frontend</td><td><b>8080</b> (egyetlen publikált)</td></tr>
+  <tr><td><code>api</code></td><td><code>karmacsi/todo-api:1.0.0</code><br>(alap: <code>python:3.12.8-slim-bookworm</code>)</td><td>2</td><td>REST API (<code>GET/POST /api/tasks</code>), állapotmentes</td><td>frontend, backend</td><td>–</td></tr>
+  <tr><td><code>db</code></td><td><code>postgres:16.6-alpine</code></td><td>1</td><td>tartós adattárolás, állapottartó</td><td>backend (internal)</td><td>–</td></tr>
+</table>
+
+<h3>Egy kérés útja</h3>
+<ol>
+  <li>A böngésző a nyilvános címet hívja; a Cloudflare a kérést a gépről kifelé nyitott tunnelen át a <code>cloudflared</code>-nek adja, az pedig a <code>localhost:8080</code>-ra küldi.</li>
+  <li>A Swarm <b>ingress routing mesh</b> a 8080-as portra érkező kapcsolatot az egyik <code>web</code>-replikára irányítja.</li>
+  <li>Az nginx a statikus fájlokat maga szolgálja ki, az <code>/api/</code> kéréseket továbbítja a <code>http://api:5000</code> címre. Az <code>api</code> nevet a Swarm beépített DNS-e (<code>127.0.0.11</code>) a service virtuális IP-jére (VIP) oldja fel, a VIP pedig elosztja a kéréseket az API-replikák között.</li>
+  <li>Az API a <code>db</code> néven éri el a PostgreSQL-t a <code>backend</code> hálón, és minden válaszba <code>X-Served-By</code> fejlécben beleírja, melyik replika szolgálta ki (erre épül a skálázási teszt).</li>
+</ol>
+
+<h2><span class="num">3.</span>Hálózat, adattárolás, biztonság</h2>
+<ul>
+  <li><b>Két overlay háló.</b> A <code>frontend</code> a <code>web</code> és az <code>api</code> között, a <code>backend</code> (<code>internal: true</code>) az <code>api</code> és a <code>db</code> között. A <code>web</code> így nem is látja az adatbázist, a <code>backend</code> hálóról pedig nincs kifelé irányuló forgalom.</li>
+  <li><b>Csak a webes belépési pont publikált</b> (8080, ingress módban). Az API (5000) és a DB (5432) portja nincs kivezetve.</li>
+  <li><b>Tartós volume:</b> <code>projekt_db-data</code> a <code>/var/lib/postgresql/data</code> könyvtáron; a <code>db</code> <code>placement: node.role == manager</code> szabállyal mindig ugyanazon a node-on, ugyanazzal a volume-mal indul.</li>
+  <li><b>Docker secret:</b> a DB-jelszó a <code>db_password</code> secretben van, a konténerekben fájlként jelenik meg (<code>/run/secrets/db_password</code>). Környezeti változóban csak a fájl útvonala szerepel (<code>DB_PASSWORD_FILE</code>, <code>POSTGRES_PASSWORD_FILE</code>), így a jelszó a <code>docker inspect</code> kimenetében sem látszik.</li>
+  <li><b>Nem-root futás:</b> az API egy külön <code>appuser</code> (uid 10001) felhasználóval fut; az nginx munkafolyamatai az <code>nginx</code> felhasználóval.</li>
+  <li><b>A repóban nincs titok:</b> a <code>.gitignore</code> kizárja a <code>secrets/</code> mappát és az <code>.env</code> fájlokat; a secretet a <code>deploy.ps1</code> véletlen jelszóval hozza létre.</li>
+  <li><b>Erőforrás-korlátok:</b> <code>web</code> 0,25 CPU / 64 MB, <code>api</code> 0,5 CPU / 256 MB, <code>db</code> 1 CPU / 512 MB.</li>
+</ul>
+
+<h3>Ellenőrzés (parancskimenetek, 2026-12-10)</h3>
+<pre><code><span class="c"># hálózatok</span>
+projekt_backend  driver=overlay internal=true  scope=swarm
+projekt_frontend driver=overlay internal=false scope=swarm
+
+<span class="c"># portok a gépről</span>
+localhost:8080 -> 200
+localhost:5000 -> nem érhető el
+localhost:5432 -> nem érhető el
+
+<span class="c"># névfeloldás és elszigetelés a konténerekből</span>
+web: a db név NEM oldható fel (nincs a backend hálón)
+web: api -> 10.0.1.6        <span class="c"># az api service VIP-je</span>
+api: db  -> 10.0.2.6
+db:  wget http://example.com -> bad address   <span class="c"># internal háló: nincs kijutás</span>
+
+<span class="c"># secret az api konténerben, környezeti változóban csak az útvonal</span>
+-r--r--r-- 1 root root 24 Dec 10 16:37 /run/secrets/db_password
+DB_PASSWORD_FILE=/run/secrets/db_password
+
+<span class="c"># az api felhasználója</span>
+uid=10001(appuser) gid=10001(appuser) groups=10001(appuser)</code></pre>
+
+<h2><span class="num">4.</span>Image-ek és telepítés</h2>
+
+<h3>Saját image-ek</h3>
+<table>
+  <tr><th style="width:18%">Image</th><th>Felépítés</th></tr>
+  <tr><td><code>todo-api</code></td><td><code>python:3.12.8-slim-bookworm</code> alapra; előbb a <code>requirements.txt</code> (rögzített verziók: <code>flask==3.1.0</code>, <code>gunicorn==23.0.0</code>, <code>psycopg[binary]==3.2.3</code>), utána az <code>app.py</code> → a függőségi réteg cache-elhető. Nem-root <code>appuser</code>, <code>HEALTHCHECK</code>, indítás: <code>gunicorn --workers 2 --preload</code>.</td></tr>
+  <tr><td><code>todo-web</code></td><td><code>nginx:1.27.3-alpine</code> alapra; saját <code>nginx.conf</code> (8080-as port, <code>/healthz</code>, <code>/api/</code> proxy a Swarm DNS-ével), a statikus oldal (<code>site/</code>), <code>HEALTHCHECK</code>.</td></tr>
+</table>
+
+<h3>Fontosabb stack-beállítások (<code>stack.yml</code>)</h3>
+<ul>
+  <li><b>Healthcheck</b> mindhárom service-en: <code>web</code> → <code>/healthz</code>; <code>api</code> → <code>/api/health</code> (liveness; a DB elérését külön <code>/api/ready</code> jelzi); <code>db</code> → <code>pg_isready</code>.</li>
+  <li><b>Újraindítás:</b> <code>restart_policy: condition: any</code> (minden leállás után új task).</li>
+  <li><b>Rolling update:</b> <code>parallelism: 1</code>, <code>order: start-first</code> (előbb indul az új, egészséges állapot után áll le a régi), <code>failure_action: rollback</code>.</li>
+  <li><b>Indulási sorrend:</b> Swarmban nincs <code>depends_on</code>, ezért az API induláskor újrapróbálkozik a DB-kapcsolattal (30 × 2 s); a tábla létrehozását Postgres advisory lock védi a párhuzamosan induló replikák versenyhelyzete ellen.</li>
+</ul>
+
+<h3>Build, feltöltés, telepítés</h3>
+<pre><code>docker swarm init                                  <span class="c"># egyszer</span>
+docker build -t karmacsi/todo-api:1.0.0 ./backend
+docker build -t karmacsi/todo-web:1.0.0 ./frontend
+docker push karmacsi/todo-api:1.0.0                <span class="c"># Docker Hub (publikus)</span>
+docker push karmacsi/todo-web:1.0.0
+docker secret create db_password &lt;jelszófájl&gt;     <span class="c"># a deploy.ps1 véletlen jelszóval teszi meg</span>
+docker stack deploy -c stack.yml projekt
+<span class="c"># ugyanez szkriptekkel: .\scripts\build.ps1 -Push ; .\scripts\deploy.ps1</span></code></pre>
+
+<p>A <code>stack deploy</code> nem épít image-et, ezért kell a registry: minden node onnan tölti le ugyanazt a verziót. A telepítéskor a Docker lekérdezi a Hubról az image-ek ujjlenyomatát (digest), és azt rögzíti a service-ben, így a futó verzió akkor sem változik, ha a taget később felülírnák:</p>
+<pre><code>$ docker service inspect projekt_api --format "{{.Spec.TaskTemplate.ContainerSpec.Image}}"
+karmacsi/todo-api:1.0.0@sha256:883f09e0142297b619f5da9a4d561b2cbc3d9a5675108d2443ab1fd67e8e68b9
+
+$ docker stack services projekt
+NAME          MODE         REPLICAS   IMAGE                     PORTS
+projekt_api   replicated   2/2        karmacsi/todo-api:1.0.0
+projekt_db    replicated   1/1        postgres:16.6-alpine
+projekt_web   replicated   2/2        karmacsi/todo-web:1.0.0   *:8080->8080/tcp</code></pre>
+
+<h2><span class="num">5.</span>Tesztek és eredmények</h2>
+<p>Minden teszt 2026. december 10-én futott, a valódi parancskimenetekkel (rövidítve). A tesztekhez a <code>scripts/</code> mappában szkriptek is vannak.</p>
+
+<div class="test">
+<h3>5.1 Funkcionális teszt – adat rögzítése és visszaolvasása</h3>
+<pre><code>$ curl -X POST -H "Content-Type: application/json" \
+       -d '{"title":"Dokumentáció – funkcionális teszt"}' http://localhost:8080/api/tasks
+HTTP/1.1 201 CREATED
+X-Served-By: f2dfc63beb3b
+{"id":9, "title":"Dokumentáció – funkcionális teszt", "created_by":"f2dfc63beb3b", ...}
+
+$ curl http://localhost:8080/api/tasks      <span class="c"># az első három elem</span>
+9  Dokumentáció – funkcionális teszt   létrehozta: f2dfc63beb3b
+8  Telefonról                          létrehozta: f2dfc63beb3b
+7  Perzisztencia próba                 létrehozta: 1b06367b18a2</code></pre>
+<p><span class="result">Sikeres:</span> a teljes lánc működik (ingress → web → api név alapján → db); a felvett feladat azonnal visszaolvasható. A felületen ugyanez az űrlappal és a listával.</p>
+</div>
+
+<div class="test">
+<h3>5.2 Skálázás – az API 2 → 3 replika</h3>
+<pre><code>$ .\scripts\test-scale.ps1        <span class="c"># = docker service scale projekt_api=3 + 30 kérés</span>
+projekt_api scaled to 3
+overall progress: 3 out of 3 tasks
+verify: Service projekt_api converged
+
+NAME            CURRENT STATE
+projekt_api.1   Running 5 minutes ago
+projekt_api.2   Running 22 minutes ago
+projekt_api.3   Running about a minute ago
+
+API replika (hostname)  Kérések
+----------------------  -------
+1b06367b18a2                 10
+382432846f49                 10
+a081a892f847                 10</code></pre>
+<p><span class="result">Sikeres:</span> a Swarm elindította a harmadik replikát, és az a service VIP-je mögé külön beállítás nélkül bekerült; a 30 kérés egyenletesen (10–10–10) oszlott el. Utána <code>docker service scale projekt_api=2</code>-vel visszaállítva (a <code>stack.yml</code>-ben 2 replika a kívánt állapot).</p>
+</div>
+
+<div class="test">
+<h3>5.3 Hibatűrés – egy API-konténer kilövése</h3>
+<p>A futó <code>projekt_api.1</code> konténert (<code>55bb8e5b6b43</code>) kézzel töröltük (Docker Desktop → Delete, azaz <code>docker rm -f</code>).</p>
+<pre><code>$ docker service ps projekt_api
+NAME           CURRENT STATE          ERROR
+projekt_api.1  Running 9 seconds ago                                <span class="c"># új konténer: 1b06367b18a2</span>
+projekt_api.1  Failed 19 seconds ago  "task: non-zero exit (137)"   <span class="c"># a kilőtt konténer</span>
+projekt_api.2  Running 17 minutes ago
+
+$ docker service ls --filter name=projekt_api
+projekt_api   replicated   2/2</code></pre>
+<p><span class="result">Sikeres:</span> a manager észlelte, hogy a tényleges replikaszám (1) eltér a kívánttól (2), és kb. 10 másodpercen belül új taskot indított. Közben a másik replika kiszolgálta a kéréseket, az alkalmazás végig elérhető maradt. (Egy node esetén ez konténerszintű, nem node-szintű hibatűrés.)</p>
+</div>
+
+<div class="test">
+<h3>5.4 Perzisztencia – az adatbázis-konténer újralétrehozása</h3>
+<pre><code>$ docker service update --force projekt_db
+$ docker service ps projekt_db
+projekt_db.1  Running 56 seconds ago
+projekt_db.1  Shutdown about a minute ago
+
+DB-konténer előtte: 60a9d3019955  →  utána: d2d3abaf8be7
+feladatok a csere után (id): [7, 6, 5, 4, 3, 2]   <span class="c"># mind a 6 megvan, köztük az előtte felvett #7</span></code></pre>
+<p><span class="result">Sikeres:</span> a konténer eldobható, az adat a <code>projekt_db-data</code> volume-on van, amelyet az új konténer ugyanúgy csatol. A csere néhány másodpercében az API <code>503</code>-mal válaszol („Az adatbázis átmenetileg nem érhető el.”), majd magától újrakapcsolódik (a 2026-11-27-i futáskor megfigyelve).</p>
+</div>
+
+<div class="test">
+<h3>5.5 Külső elérés – nyilvános URL, mobilnetről</h3>
+<pre><code>$ cloudflared tunnel --url http://localhost:8080
+Your quick Tunnel has been created! Visit it at:
+https://vice-funny-charleston-performs.trycloudflare.com
+Registered tunnel connection ... location=vie05 protocol=quic
+
+$ curl -I https://vice-funny-charleston-performs.trycloudflare.com/api/tasks
+HTTP/1.1 200 OK
+Server: cloudflare
+x-web-host: 2e32d0cf1afb
+x-served-by: f2dfc63beb3b</code></pre>
+<p><span class="result">Sikeres:</span> telefonról, mobilinternetről megnyitva az oldal betöltött, és a telefonról felvett „Telefonról” feladat (#8) a gépen is megjelent (lásd 2. ábra). A routeren nem kellett portot nyitni, mert a kapcsolatot a <code>cloudflared</code> kifelé nyitja. A bemutató után a tunnelt <code>Ctrl+C</code>-vel leállítom.</p>
+</div>
+
+<h2><span class="num">6.</span>Képernyőképek</h2>
+<figure class="side">
+  <img src="img/app-telefonos-proba-utan.png" alt="A feladatkezelő felülete a gépen, a telefonos próba után: a lista tetején a #8 Telefonról feladat" class="shot-app">
+  <figcaption>2. ábra – A felület a gépen (<code>localhost:8080</code>) a telefonos próba után. A #8 „Telefonról” feladat mobilnetről, a nyilvános URL-en érkezett. A „létrehozta” mező az API-replika neve, amelyik a feladatot az adatbázisba írta: a régebbi sorokban azért más, mert a konténerek a tesztek során (újraindítás, kilövés, frissítés) új azonosítóval jöttek létre.</figcaption>
+</figure>
+<figure>
+  <img src="img/docker-hub-repok.png" alt="Docker Hub: a karmacsi/todo-web és karmacsi/todo-api repó, mindkettő Public">
+  <figcaption>3. ábra – A két saját image a Docker Hubon (<code>karmacsi/todo-web</code>, <code>karmacsi/todo-api</code>, publikus).</figcaption>
+</figure>
+
+<h2><span class="num">7.</span>Ismert korlátozások</h2>
+<ul>
+  <li><b>Egy Swarm-node</b> (Docker Desktop): a replikáció konténerszintű hibatűrést ad, node-szintűt nem.</li>
+  <li><b>Az adatbázis egyetlen példány:</b> állapottartó service, ezért 1 replika (két PostgreSQL ugyanazon az adatkönyvtáron tönkretenné az adatot). A DB-konténer cseréje alatt néhány másodpercig nem érhető el az adat.</li>
+  <li><b>Helyi volume:</b> több node esetén a DB a manager node-hoz kötött; elosztott tárolóhoz NFS vagy felhős volume kellene.</li>
+  <li><b>Quick Tunnel:</b> ingyenes, fiók nélküli; a cím minden indításkor új, nincs rendelkezésre állási garancia, és csak addig él, amíg a gép és a <code>cloudflared</code> fut.</li>
+  <li><b>Nincs felhasználókezelés:</b> demóalkalmazás, csak tesztadatokkal.</li>
+</ul>
+
+
+
+</main>
+</body>
+</html>

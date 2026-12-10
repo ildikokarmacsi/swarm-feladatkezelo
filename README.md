@@ -16,6 +16,7 @@ erre épül a skálázási és a hibatűrési teszt.
 | **Részletes leírás** | [docs/LEPESROL_LEPESRE.md](docs/LEPESROL_LEPESRE.md) – minden lépés, elvekkel és várható kérdésekkel |
 | **Fájltérkép, módosítás** | [docs/FAJLTERKEP_ES_MODOSITAS.md](docs/FAJLTERKEP_ES_MODOSITAS.md) – melyik fájl mit csinál, és hogyan kell egy módosítást élesíteni |
 | **Interaktív áttekintés** | [docs/magyarazo.html](docs/magyarazo.html) – kattintható rendszertérkép végigvezetéssel (böngészőben megnyitva) |
+| **Dokumentáció (PDF)** | [docs/dokumentacio.pdf](docs/dokumentacio.pdf) – architektúra, telepítés, teszteredmények parancskimenetekkel és képernyőképekkel (HTML-ben: [docs/dokumentacio.html](docs/dokumentacio.html)) |
 
 ---
 
@@ -129,7 +130,7 @@ A kiírt `https://….trycloudflare.com` cím ideiglenes: a gépnek és a tunnel
 | Perzisztencia | `.\scripts\test-persistence.ps1` | Új DB-konténer azonosító, az adat megmaradt |
 | Külső elérés | böngésző **mobilinternetről** a trycloudflare URL-en | Az oldal betölt, a feladatok láthatók |
 
-A teszteredmények (képernyőképek, parancskimenetek) a `docs/` mappában és a PDF-dokumentációban találhatók.
+A teszteredmények (parancskimenetek, képernyőképek) a [PDF-dokumentációban](docs/dokumentacio.pdf) találhatók.
 
 ## Leállítás
 
